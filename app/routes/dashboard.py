@@ -4,30 +4,9 @@ from flask_login import login_required, current_user
 from datetime import date, datetime
 from urllib.parse import urlparse
 from sqlalchemy import or_
-from app.models import (db, Resume, CoverLetter, ATSReport, AIUsage, Profile,
-                        PricingPlan, UserSettings, ActivityLog, PageVisit,
-                        JobApplication, JobMatch, JobOpportunity, JobAlertPreference,
-                        JobAlertDelivery, Notification)
+from app.models import db, Resume, CoverLetter, ATSReport, AIUsage, Profile, PricingPlan, ActivityLog, JobApplication, JobMatch, JobOpportunity, JobAlertPreference, JobAlertDelivery, Notification
 
 dashboard_bp = Blueprint("dashboard", __name__)
-
-
-@dashboard_bp.app_context_processor
-def _shell_helpers():
-    """Lazy counters for the app shell (sidebar badge, bell). The query only
-    runs when a template actually calls nav_counts(), and a failure never
-    breaks a page."""
-    def nav_counts():
-        counts = {"unread": 0}
-        try:
-            if current_user.is_authenticated:
-                counts["unread"] = Notification.query.filter_by(
-                    user_id=current_user.id, is_read=False).filter(
-                    Notification.action_url.like("/career/jobs%")).count()
-        except Exception:
-            db.session.rollback()
-        return counts
-    return {"nav_counts": nav_counts}
 
 
 @dashboard_bp.route("/dashboard")
@@ -35,8 +14,6 @@ def _shell_helpers():
 def index():
     resumes = (Resume.query.filter_by(user_id=current_user.id)
                .order_by(Resume.updated_at.desc()).limit(5).all())
-    unfinished_resumes = (Resume.query.filter_by(user_id=current_user.id, status="draft")
-                          .order_by(Resume.updated_at.desc()).limit(10).all())
     cover_letters = (CoverLetter.query.filter_by(user_id=current_user.id, is_archived=False)
                      .order_by(CoverLetter.updated_at.desc()).limit(5).all())
     recent_reports = (ATSReport.query.filter_by(user_id=current_user.id)
@@ -68,8 +45,7 @@ def index():
                           .first())
     lowest_plan = annotate_plans([cheapest_paid_plan])[0] if cheapest_paid_plan else None
     from app.routes.cv import _plan_allows_public_link
-    from datetime import datetime, timezone
-    from app.models import utcnow
+    from datetime import datetime
     completed_cv_ids = {
         row.resource_id for row in ActivityLog.query.filter_by(
             user_id=current_user.id, action="cv_completed", resource_type="resume"
@@ -80,27 +56,9 @@ def index():
             user_id=current_user.id, action="cv_first_download", resource_type="resume"
         ).all()
     }
-    # Job-search snapshot for the dashboard home (read-only aggregates).
-    from datetime import date as _date
-    pipeline = {status: 0 for status in JobApplication.STATUSES}
-    for status, total in (db.session.query(JobApplication.status, db.func.count(JobApplication.id))
-                          .filter_by(user_id=current_user.id).group_by(JobApplication.status).all()):
-        pipeline[status] = total
-    upcoming = (JobApplication.query.filter_by(user_id=current_user.id)
-                .filter(JobApplication.deadline.isnot(None), JobApplication.deadline >= _date.today(),
-                        JobApplication.status.in_(("saved", "applied", "interview")))
-                .order_by(JobApplication.deadline).limit(3).all())
-    latest_jobs = (JobOpportunity.query.filter_by(is_active=True)
-                   .order_by(JobOpportunity.published_at.desc().nullslast(), JobOpportunity.created_at.desc())
-                   .limit(3).all())
-    active_jobs_total = JobOpportunity.query.filter_by(is_active=True).count()
     return render_template("dashboard/index.html",
-                           pipeline=pipeline, pipeline_total=sum(pipeline.values()),
-                           upcoming_deadlines=upcoming, latest_jobs=latest_jobs,
-                           active_jobs_total=active_jobs_total,
-                           now_utc=utcnow(),
+                           now_utc=datetime.utcnow(),
                            resumes=resumes,
-                           unfinished_resumes=unfinished_resumes,
                            cover_letters=cover_letters,
                            recent_report=recent_report,
                            recent_reports=recent_reports,
@@ -131,40 +89,12 @@ def update_profile():
         for field in ("phone", "location", "job_title", "linkedin_url", "portfolio_url", "github_url", "bio"):
             val = request.form.get(field, "").strip()
             setattr(prof, field, val or None)
-        prof.email_notifications = request.form.get("email_notifications") == "on"
     else:
         prof = Profile(user_id=current_user.id)
         for field in ("phone", "location", "job_title", "linkedin_url", "portfolio_url", "github_url", "bio"):
             val = request.form.get(field, "").strip()
             setattr(prof, field, val or None)
-        prof.email_notifications = request.form.get("email_notifications") == "on"
         db.session.add(prof)
-
-    settings = current_user.settings
-    if not settings:
-        settings = UserSettings(user_id=current_user.id)
-        db.session.add(settings)
-    settings.email_newsletter = request.form.get("email_newsletter") == "on"
-    settings.allow_analytics = request.form.get("allow_analytics") == "on"
-
-    if not settings.allow_analytics:
-        # Remove account-level attribution and linkage while preserving the
-        # anonymous aggregate visit rows for traffic totals.
-        registration = ActivityLog.query.filter_by(
-            user_id=current_user.id, action="register"
-        ).order_by(ActivityLog.created_at.asc()).first()
-        if registration and isinstance(registration.details, dict):
-            details = dict(registration.details)
-            for key in (
-                "session_id", "acquisition_source", "acquisition_medium",
-                "acquisition_campaign", "acquisition_content", "acquisition_term",
-                "referrer_host", "landing_path", "attribution_model",
-            ):
-                details.pop(key, None)
-            registration.details = details
-        PageVisit.query.filter_by(user_id=current_user.id).update(
-            {PageVisit.user_id: None}, synchronize_session=False
-        )
 
     db.session.commit()
     flash("Profile updated.", "success")
@@ -192,15 +122,6 @@ def change_password():
     return redirect(url_for("dashboard.profile"))
 
 
-
-
-@dashboard_bp.route("/onboarding")
-@login_required
-def onboarding():
-    """First-session guide that explains the guided CV path without blocking access."""
-    from app.models import ActivityLog
-    has_started = ActivityLog.query.filter_by(user_id=current_user.id, action="first_cv_started").first() is not None
-    return render_template("dashboard/onboarding.html", has_started=has_started)
 
 
 # ── Job description matching ──────────────────────────────────────
@@ -291,33 +212,63 @@ def save_match_as_application(match_id):
 
 
 # ── Job discovery ─────────────────────────────────────────────────
-PUBLIC_JOB_PREVIEW = 6  # listings shown to visitors who are not signed in
-
-
 @dashboard_bp.route("/career/jobs")
+@login_required
 def job_discovery():
     term = (request.args.get("q") or "").strip()[:100]
     country = (request.args.get("country") or "").strip()[:80]
     location = (request.args.get("location") or "").strip()[:100]
-    query = JobOpportunity.query.filter_by(is_active=True)
+    profession = (request.args.get("profession") or "").strip()[:80]
+    level = (request.args.get("level") or "").strip()[:60]
+    work_mode = (request.args.get("work_mode") or "").strip()[:30]
+    employment_type = (request.args.get("employment_type") or "").strip()[:60]
+    sort = (request.args.get("sort") or "newest").strip().lower()
+    resumes = Resume.query.filter_by(user_id=current_user.id).order_by(Resume.updated_at.desc()).all()
+    selected_resume_id = request.args.get("resume_id", type=int)
+    selected_resume = next((cv for cv in resumes if cv.id == selected_resume_id), None)
+    if selected_resume is None and sort == "relevance" and resumes:
+        selected_resume = resumes[0]
+        selected_resume_id = selected_resume.id
+    query = JobOpportunity.query.filter_by(is_active=True).filter(
+        or_(JobOpportunity.expires_at.is_(None), JobOpportunity.expires_at >= datetime.utcnow())
+    )
     if term:
         pattern = f"%{term}%"
         query = query.filter(or_(JobOpportunity.title.ilike(pattern), JobOpportunity.company_name.ilike(pattern), JobOpportunity.description.ilike(pattern)))
+    if profession:
+        query = query.filter(JobOpportunity.profession == profession)
     if country:
         query = query.filter(JobOpportunity.country.ilike(f"%{country}%"))
     if location:
         query = query.filter(JobOpportunity.location.ilike(f"%{location}%"))
-    is_member = current_user.is_authenticated
-    ordered = query.order_by(JobOpportunity.published_at.desc().nullslast(), JobOpportunity.created_at.desc())
+    if level:
+        query = query.filter(JobOpportunity.employment_level == level)
+    if work_mode:
+        query = query.filter(JobOpportunity.work_mode == work_mode)
+    if employment_type:
+        query = query.filter(JobOpportunity.employment_type.ilike(f"%{employment_type}%"))
+    if sort == "oldest":
+        query = query.order_by(JobOpportunity.published_at.asc().nullslast(), JobOpportunity.created_at.asc())
+    else:
+        query = query.order_by(JobOpportunity.published_at.desc().nullslast(), JobOpportunity.created_at.desc())
+    # Fetch a wider recent candidate pool before relevance ranking so the
+    # strongest matches are not limited to only the first few newest records.
+    jobs = query.limit(250 if sort == "relevance" else 60).all()
+    job_scores = {}
+    if selected_resume:
+        from app.services.job_relevance import score_job_for_resume
+        job_scores = {job.id: score_job_for_resume(selected_resume, job) for job in jobs}
+        if sort == "relevance":
+            jobs.sort(key=lambda job: (job_scores[job.id]["score"], job.published_at or job.created_at), reverse=True)
+            jobs = jobs[:60]
     countries = [row[0] for row in db.session.query(JobOpportunity.country).filter_by(is_active=True).distinct().order_by(JobOpportunity.country).limit(80).all()]
-    if not is_member:
-        total = query.count()
-        jobs = ordered.limit(PUBLIC_JOB_PREVIEW).all()
-        next_url = request.full_path.rstrip("?")
-        return render_template("career/jobs_public.html", jobs=jobs, total=total, hidden=max(total - len(jobs), 0),
-                               term=term, country=country, location=location, countries=countries, next_url=next_url)
-    jobs = ordered.limit(60).all()
-    return render_template("career/jobs.html", jobs=jobs, term=term, country=country, location=location, countries=countries)
+    from app.services.job_taxonomy import PROFESSIONS, LEVELS
+    return render_template("career/jobs.html", jobs=jobs, term=term, country=country, location=location,
+        countries=countries, professions=list(PROFESSIONS.keys()), profession=profession,
+        levels=list(LEVELS.keys()) + ["Experienced", "Not specified"], level=level,
+        work_mode=work_mode, employment_type=employment_type, sort=sort,
+        resumes=resumes, selected_resume=selected_resume, selected_resume_id=selected_resume_id,
+        job_scores=job_scores)
 
 
 @dashboard_bp.route("/career/jobs/<int:job_id>/save", methods=["POST"])
@@ -444,6 +395,85 @@ def delete_application(application_id):
     db.session.commit()
     flash("Application removed.", "success")
     return redirect(url_for("dashboard.applications"))
+
+
+# ── Career intelligence dashboard ──────────────────────────────────────────
+@dashboard_bp.route("/career/insights")
+@login_required
+def career_insights():
+    """A private overview built from the user's existing CV and career records."""
+    from collections import Counter
+    from app.services.job_relevance import score_job_for_resume
+
+    resumes = Resume.query.filter_by(user_id=current_user.id).order_by(Resume.updated_at.desc()).all()
+    selected_id = request.args.get("resume_id", type=int)
+    selected_resume = next((cv for cv in resumes if cv.id == selected_id), None)
+    if selected_resume is None and resumes:
+        selected_resume = resumes[0]
+
+    applications = JobApplication.query.filter_by(user_id=current_user.id).all()
+    status_counts = {status: sum(1 for item in applications if item.status == status)
+                     for status in JobApplication.STATUSES}
+    upcoming_deadlines = sorted(
+        [item for item in applications if item.deadline and item.deadline >= date.today()
+         and item.status not in ("rejected", "withdrawn", "offer")],
+        key=lambda item: item.deadline
+    )[:5]
+    upcoming_interviews = sorted(
+        [item for item in applications if item.interview_at and item.interview_at >= datetime.utcnow()
+         and item.status not in ("rejected", "withdrawn")],
+        key=lambda item: item.interview_at
+    )[:5]
+
+    recommendations = []
+    if selected_resume:
+        jobs = (JobOpportunity.query.filter_by(is_active=True)
+                .filter(or_(JobOpportunity.expires_at.is_(None), JobOpportunity.expires_at >= datetime.utcnow()))
+                .order_by(JobOpportunity.published_at.desc().nullslast(), JobOpportunity.created_at.desc())
+                .limit(180).all())
+        already_saved_urls = {item.job_url for item in applications if item.job_url}
+        for job in jobs:
+            if job.url in already_saved_urls:
+                continue
+            score = score_job_for_resume(selected_resume, job)
+            if score["score"] >= 25:
+                recommendations.append({"job": job, "match": score})
+        recommendations.sort(key=lambda row: (row["match"]["score"], row["job"].published_at or row["job"].created_at), reverse=True)
+        recommendations = recommendations[:6]
+
+    # Consolidate recurring gaps from recent job-specific analyses and ATS checks.
+    gap_counter = Counter()
+    recent_matches = (JobMatch.query.filter_by(user_id=current_user.id)
+                      .filter(JobMatch.resume_id == selected_resume.id if selected_resume else JobMatch.id < 0)
+                      .order_by(JobMatch.created_at.desc()).limit(8).all())
+    for report in recent_matches:
+        for collection in (report.missing_keywords, report.skills_gap):
+            values = collection if isinstance(collection, list) else []
+            for item in values:
+                if isinstance(item, str) and item.strip():
+                    gap_counter[item.strip()[:100]] += 1
+    recent_ats = (ATSReport.query.filter_by(user_id=current_user.id)
+                  .filter(ATSReport.resume_id == selected_resume.id if selected_resume else ATSReport.id < 0)
+                  .order_by(ATSReport.created_at.desc()).limit(5).all())
+    for report in recent_ats:
+        analysis = report.keyword_analysis if isinstance(report.keyword_analysis, dict) else {}
+        missing = analysis.get("missing") or []
+        if isinstance(missing, list):
+            for item in missing:
+                if isinstance(item, str) and item.strip():
+                    gap_counter[item.strip()[:100]] += 1
+    recurring_gaps = [{"term": term, "count": count} for term, count in gap_counter.most_common(8)]
+
+    total_applications = status_counts.get("applied", 0) + status_counts.get("interview", 0) + status_counts.get("offer", 0) + status_counts.get("rejected", 0) + status_counts.get("withdrawn", 0)
+    response_count = status_counts.get("interview", 0) + status_counts.get("offer", 0)
+    response_rate = round((response_count / total_applications) * 100) if total_applications else 0
+    active_alerts = JobAlertPreference.query.filter_by(user_id=current_user.id, is_active=True).count()
+
+    return render_template("career/insights.html", resumes=resumes, selected_resume=selected_resume,
+        status_counts=status_counts, total_applications=total_applications,
+        response_rate=response_rate, upcoming_deadlines=upcoming_deadlines,
+        upcoming_interviews=upcoming_interviews, recommendations=recommendations,
+        recurring_gaps=recurring_gaps, active_alerts=active_alerts)
 
 
 # ── Personalised job alerts (in-app only; no unsolicited email) ─────────────

@@ -87,22 +87,20 @@ def _resume_meets_completion_criteria(resume):
 
 
 def _check_ai_limit(feature: str) -> tuple:
-    from app.services.entitlements import check_daily_limit
-    allowed, message, _used, _limit = check_daily_limit(
-        current_user, feature,
-        fallback_limit=current_app.config.get("GEMINI_FREE_USER_DAILY_LIMIT", 3),
-    )
-    if not allowed:
-        return False, message
+    if current_user.is_premium:
+        return True, ""
+    daily = AIUsage.get_daily_count(current_user.id, feature)
+    limit = current_app.config["GEMINI_FREE_USER_DAILY_LIMIT"]
+    if daily >= limit:
+        return False, f"Daily limit reached ({limit}/day). Upgrade to Pro for unlimited access."
     if AIUsage.get_total_daily_count() >= current_app.config["GEMINI_DAILY_LIMIT"]:
         return False, "AI service is temporarily busy. Please try again later."
     return True, ""
 
 
 def _current_plan() -> "PricingPlan | None":
-    """Return the user's effective, unexpired plan (or the free plan)."""
-    from app.services.entitlements import get_effective_plan
-    return get_effective_plan(current_user)
+    """Look up the PricingPlan row matching the user's current plan slug."""
+    return PricingPlan.query.filter_by(slug=current_user.plan, is_active=True).first()
 
 
 def _has_active_paid_plan() -> bool:
@@ -131,13 +129,15 @@ def _can_download() -> bool:
 
 
 def _plan_allows_docx() -> bool:
+    if current_user.is_premium:
+        plan = _current_plan()
+        if plan:
+            return bool(plan.allow_docx)
+        # Premium but no matching plan row configured — default to allowing it
+        return True
+    # Free-tier: only allow if explicitly configured on the "free" plan row
     plan = _current_plan()
     return bool(plan and plan.allow_docx)
-
-
-def _plan_allows_version_history() -> bool:
-    plan = _current_plan()
-    return bool(plan and plan.allow_version_history)
 
 
 def _plan_allows_public_link() -> bool:
@@ -172,9 +172,7 @@ def list_cvs():
     resumes = (Resume.query.filter_by(user_id=current_user.id)
                .order_by(Resume.updated_at.desc()).all())
     return render_template("cv/list.html", resumes=resumes,
-                           allow_public_link=_plan_allows_public_link(),
-                           allow_docx=_plan_allows_docx(),
-                           allow_version_history=_plan_allows_version_history())
+                           allow_public_link=_plan_allows_public_link())
 
 
 @cv_bp.route("/start")
@@ -213,7 +211,7 @@ def _usable_template(template_id):
     t = db.session.get(Template, template_id)
     if not t or not t.is_active:
         return None
-    if t.is_premium and not current_user.has_paid_plan:
+    if t.is_premium and not current_user.is_premium:
         return None
     return t
 
@@ -254,8 +252,7 @@ def builder(resume_id=None):
         resume = Resume.query.filter_by(id=resume_id, user_id=current_user.id).first_or_404()
     templates = Template.query.filter_by(is_active=True).order_by(Template.sort_order).all()
     step = request.args.get("step", 1, type=int) or 1
-    return render_template("cv/builder.html", resume=resume, templates=templates, step=step,
-                           allow_docx=_plan_allows_docx())
+    return render_template("cv/builder.html", resume=resume, templates=templates, step=step)
 
 
 @cv_bp.route("/builder/create", methods=["POST"])
@@ -268,8 +265,6 @@ def create_cv():
     db.session.add(resume)
     db.session.flush()
     _log("cv_create", resume.id, {"title": title})
-    from app.services.conversion_tracking import mark_cv_started
-    mark_cv_started(current_user.id, resume.id, source="builder")
     db.session.commit()
     # NOTE: builder.html's Alpine init() calls this via fetch() and regexes
     # the response URL for /cv/builder/(\d+) to pick up resumeId — keep
@@ -291,8 +286,6 @@ def wizard_new():
     db.session.add(resume)
     db.session.flush()
     _log("cv_create", resume.id, {"title": title, "via": "wizard"})
-    from app.services.conversion_tracking import mark_cv_started
-    mark_cv_started(current_user.id, resume.id, source="wizard")
     db.session.commit()
     return redirect(url_for("cv.wizard_step", resume_id=resume.id, step="personal_info"))
 
@@ -322,10 +315,7 @@ def autosave(resume_id):
     if "title" in data:
         resume.title = (data["title"] or resume.title)[:255]
 
-    from app.services.conversion_tracking import mark_cv_started
-    mark_cv_started(current_user.id, resume.id, source="autosave")
     db.session.commit()
-    return jsonify({"ok": True, "saved_at": datetime.now(timezone.utc).isoformat()})
     return jsonify({"success": True, "updated_at": resume.updated_at.isoformat()})
 
 
@@ -471,9 +461,6 @@ def wizard_start(resume_id):
     returning to an in-progress CV picks up where they left off instead of
     always restarting at personal info."""
     resume = Resume.query.filter_by(id=resume_id, user_id=current_user.id).first_or_404()
-    from app.services.conversion_tracking import mark_cv_started
-    mark_cv_started(current_user.id, resume.id, source="resume_continue")
-    db.session.commit()
     order = {
         "personal_info": resume.personal_info,
         "professional_summary": resume.professional_summary,
@@ -503,21 +490,16 @@ def wizard_step(resume_id, step):
     )
 
     if step == "review":
-        from app.services.conversion_tracking import mark_cv_completed
-        completed_now = mark_cv_completed(current_user.id, resume)
-        # Sprint 004 milestone (read by the dashboard checklist); _log_once dedupes against
-        # the cv_completed event written above, so nothing is double counted.
         if _resume_meets_completion_criteria(resume):
             _log_once("cv_completed", resume.id, {
                 "milestone": "first_review_with_core_sections",
                 "criteria": ["full_name", "work_or_education", "skills"],
             })
-            completed_now = True
-        if completed_now:
             db.session.commit()
+
         plan = _current_plan()
         allow_docx = _plan_allows_docx()
-        allow_coach = bool(current_user.has_paid_plan and plan and plan.allow_career_coach)
+        allow_coach = bool(current_user.is_premium and plan and plan.allow_career_coach)
         allow_public_link = _plan_allows_public_link()
         can_download = _can_download()
         coach_feedback, coach_error = None, None
@@ -564,7 +546,6 @@ def wizard_step_save(resume_id, step):
         abort(404)
     resume = Resume.query.filter_by(id=resume_id, user_id=current_user.id).first_or_404()
     action = request.form.get("action", "next")
-    is_autosave = action == "autosave"
     enhance_index = None
     if action.startswith("enhance:"):
         try:
@@ -653,7 +634,7 @@ def wizard_step_save(resume_id, step):
         resume.professional_summary = request.form.get("content", "").strip() or None
     elif step == "work_experience":
         jobs = _parse_jobs_from_form(request.form)
-        if jobs or is_autosave:
+        if jobs:
             resume.work_experience = jobs
     elif step == "education":
         # Field names match what builder.html / docx_service / pdf_service
@@ -672,7 +653,7 @@ def wizard_step_save(resume_id, step):
                 "year": years[i].strip() if i < len(years) else "",
                 "grade": grades[i].strip() if i < len(grades) else "",
             })
-        if entries or is_autosave:
+        if entries:
             resume.education = entries
     elif step == "skills":
         raw = request.form.get("content", "")
@@ -710,15 +691,7 @@ def wizard_step_save(resume_id, step):
         else:
             apply_section(resume, "references", raw)
 
-    if is_autosave:
-        from app.services.conversion_tracking import mark_cv_started
-        mark_cv_started(current_user.id, resume.id, source="wizard_autosave")
-        db.session.commit()
-        return jsonify({"ok": True, "saved_at": datetime.now(timezone.utc).isoformat()})
-
     _log("cv_wizard_step", resume.id, {"step": step})
-    from app.services.conversion_tracking import mark_cv_started
-    mark_cv_started(current_user.id, resume.id, source="wizard_step")
     db.session.commit()
 
     nxt = _wizard_next_step(step)
@@ -833,8 +806,6 @@ def upload():
         db.session.add(resume)
         db.session.flush()
         _log("cv_upload", resume.id, {"filename": filename})
-        from app.services.conversion_tracking import mark_cv_started
-        mark_cv_started(current_user.id, resume.id, source="upload")
         db.session.commit()
 
         if not parsed_name and not normalized_work and not parsed.get("education"):
@@ -863,17 +834,16 @@ def revamp(resume_id):
 
         try:
             ai = get_ai_service()
-            keep_history = _plan_allows_version_history()
-            version_count = resume.versions.count() if keep_history else 0
-            if keep_history:
-                db.session.add(ResumeVersion(
-                    resume_id=resume.id,
-                    version_number=version_count + 1,
-                    label="Before AI Revamp",
-                    snapshot=resume.to_dict(),
-                    ats_score=resume.ats_score,
-                    created_by="user",
-                ))
+            version_count = resume.versions.count()
+            version = ResumeVersion(
+                resume_id=resume.id,
+                version_number=version_count + 1,
+                label="Before AI Revamp",
+                snapshot=resume.to_dict(),
+                ats_score=resume.ats_score,
+                created_by="user",
+            )
+            db.session.add(version)
 
             revamped = ai.revamp_resume(resume, user_id=current_user.id)
 
@@ -917,24 +887,21 @@ def revamp(resume_id):
 
             resume.source = "revamp"
 
-            if keep_history:
-                db.session.add(ResumeVersion(
-                    resume_id=resume.id,
-                    version_number=version_count + 2,
-                    label="After AI Revamp",
-                    snapshot=resume.to_dict(),
-                    created_by="ai_revamp",
-                ))
+            after_version = ResumeVersion(
+                resume_id=resume.id,
+                version_number=version_count + 2,
+                label="After AI Revamp",
+                snapshot=resume.to_dict(),
+                created_by="ai_revamp",
+            )
+            db.session.add(after_version)
             # AIUsage.log_usage() removed here — ai.revamp_resume(..., user_id=...)
             # already logs the call inside ai_service._call(). See ai_assist()
             # above for the full explanation of the double-counting bug.
             _log("cv_revamp", resume.id)
             db.session.commit()
-            if keep_history:
-                flash("Resume revamped successfully! Compare versions below.", "success")
-                return redirect(url_for("cv.compare_versions", resume_id=resume_id))
-            flash("Resume revamped successfully!", "success")
-            return redirect(url_for("cv.list_cvs"))
+            flash("Resume revamped successfully! Compare versions below.", "success")
+            return redirect(url_for("cv.compare_versions", resume_id=resume_id))
         except RevampError as e:
             db.session.rollback()
             current_app.logger.warning(f"Revamp rejected: {e}")
@@ -1125,9 +1092,6 @@ def fill_gaps(resume_id):
 @cv_bp.route("/<int:resume_id>/versions")
 @login_required
 def compare_versions(resume_id):
-    if not _plan_allows_version_history():
-        flash("Version history is available on eligible paid plans.", "warning")
-        return redirect(url_for("cv.list_cvs"))
     resume = Resume.query.filter_by(id=resume_id, user_id=current_user.id).first_or_404()
     versions = resume.versions.order_by(ResumeVersion.version_number.desc()).all()
 
@@ -1146,9 +1110,6 @@ def compare_versions(resume_id):
 @login_required
 def restore_version(resume_id, version_id):
     """Restore a previous version's snapshot onto the current resume."""
-    if not _plan_allows_version_history():
-        flash("Version history is available on eligible paid plans.", "warning")
-        return redirect(url_for("cv.list_cvs"))
     resume = Resume.query.filter_by(id=resume_id, user_id=current_user.id).first_or_404()
     version = ResumeVersion.query.filter_by(id=version_id, resume_id=resume_id).first_or_404()
 
@@ -1230,11 +1191,6 @@ def download(resume_id, fmt):
         resume.download_count = (resume.download_count or 0) + 1
         resume.last_downloaded_at = datetime.now(timezone.utc)
         _log("cv_download", resume.id, {"format": fmt})
-        from app.services.conversion_tracking import mark_cv_completed, record_event
-        mark_cv_completed(current_user.id, resume)
-        if not ActivityLog.query.filter_by(user_id=current_user.id, action="first_cv_downloaded").first():
-            record_event(current_user.id, "first_cv_downloaded", details={"resume_id": resume.id, "format": fmt})
-        # Dashboard onboarding checklist reads this per-resume event.
         _log_once("cv_first_download", resume.id, {"format": fmt})
         db.session.commit()
 

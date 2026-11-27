@@ -1,59 +1,24 @@
 {% extends "base_dashboard.html" %}
 {% block title %}Dashboard{% endblock %}
+{% block page_title %}Welcome back, {{ current_user.first_name or 'there' }}{% endblock %}
+{% block page_subtitle %}{% if resumes %}Pick up where you left off, or start something new.{% else %}Create your first CV to get started.{% endif %}{% endblock %}
+
+{% block page_actions %}
+  <a href="{{ url_for('cv.start') }}"
+     class="inline-flex items-center gap-2 px-4 min-h-[44px] rounded-lg gradient-brand text-white text-sm font-semibold hover:opacity-90 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-600">
+    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+    </svg>
+    New CV
+  </a>
+{% endblock %}
+
 {% block content %}
 {% include "guide/_prompt.html" %}
 
-<section class="hero-card p-6 sm:p-8 mb-6" aria-labelledby="dash-hello">
-  <div class="max-w-2xl">
-    <p class="text-xs font-bold uppercase tracking-widest" style="color: var(--orange-400);">Your career command centre</p>
-    <h1 id="dash-hello" class="text-2xl sm:text-3xl font-extrabold mt-2" style="color:#fff;">Welcome back, {{ current_user.first_name or 'there' }}</h1>
-    <p class="mt-2 text-sm sm:text-base" style="color: #cfe0f0;">
-      {% if pipeline_total %}You are tracking {{ pipeline_total }} opportunit{{ 'y' if pipeline_total == 1 else 'ies' }}{% if pipeline.interview %}, with {{ pipeline.interview }} at interview stage{% endif %}.{% elif resumes %}Pick up where you left off, improve your applications and discover your next opportunity.{% else %}Create your first CV to get started.{% endif %}
-    </p>
-    <div class="flex flex-wrap gap-3 mt-5">
-      <a href="{{ url_for('cv.start') }}" class="btn btn-accent">+ New CV</a>
-      <a href="{{ url_for('dashboard.job_discovery') }}" class="btn" style="color:#fff;border-color:rgba(255,255,255,.35);">Find jobs</a>
-      <a href="{{ url_for('ats.index') }}" class="btn" style="color:#fff;border-color:rgba(255,255,255,.35);">Check ATS score</a>
-    </div>
-  </div>
-</section>
-<section class="wallet-strip mb-6" aria-label="AI credit wallet">
-  <div><span class="wallet-kicker">AI CREDIT WALLET</span><strong>{{ ai_credit_balance }} <small>credits</small></strong><p>Extra AI actions when you need them.</p></div>
-  <a href="{{ url_for('billing.credits') }}" class="wallet-action">Manage credits <span aria-hidden="true">↗</span></a>
-</section>
-{% if not resumes %}
-<section class="mb-8 rounded-2xl border border-blue-100 bg-blue-50 p-5 sm:p-7" aria-labelledby="first-cv-heading">
-  <div class="max-w-2xl">
-    <p class="text-xs font-bold uppercase tracking-wider text-blue-700">Your first CV starts here</p>
-    <h2 id="first-cv-heading" class="mt-2 text-xl sm:text-2xl font-bold text-gray-900">Build a professional CV one step at a time.</h2>
-    <p class="mt-2 text-sm text-gray-600">You do not need to finish everything at once. CVForge saves your progress so you can return whenever you are ready.</p>
-    <div class="mt-5 flex flex-col sm:flex-row gap-3">
-      <a href="{{ url_for('cv.wizard_new') }}" class="inline-flex items-center justify-center min-h-[44px] rounded-lg gradient-brand px-5 text-sm font-semibold text-white">Start my first CV</a>
-      <a href="{{ url_for('dashboard.onboarding') }}" class="inline-flex items-center justify-center min-h-[44px] rounded-lg border border-blue-200 bg-white px-5 text-sm font-semibold text-blue-700">See how it works</a>
-    </div>
-  </div>
-</section>
-{% elif unfinished_resumes %}
-<section class="mb-8 rounded-xl border border-amber-100 bg-amber-50 p-5" aria-labelledby="unfinished-heading">
-  <div class="flex items-start justify-between gap-3">
-    <div><h2 id="unfinished-heading" class="font-semibold text-gray-900">Continue an unfinished CV</h2><p class="mt-1 text-sm text-gray-600">Your drafts are saved. Pick one up where you left off.</p></div>
-    <span class="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-amber-700">{{ unfinished_resumes|length }} draft{% if unfinished_resumes|length != 1 %}s{% endif %}</span>
-  </div>
-  <div class="mt-4 space-y-2">
-    {% for draft in unfinished_resumes[:3] %}
-    <div class="flex items-center justify-between gap-3 rounded-lg bg-white px-4 py-3">
-      <div class="min-w-0"><p class="truncate text-sm font-semibold text-gray-900">{{ draft.title }}</p><p class="text-xs text-gray-500">Last updated {{ draft.updated_at.strftime('%d %b %Y') }}</p></div>
-      <a href="{{ url_for('cv.wizard_start', resume_id=draft.id) }}" class="shrink-0 text-sm font-semibold text-blue-700 hover:underline">Resume CV →</a>
-    </div>
-    {% endfor %}
-  </div>
-</section>
-{% endif %}
-
-
 {# Activation checklist: keep the next useful action obvious. #}
 {% set first_resume = resumes[0] if resumes else none %}
-{% if resumes and ((first_resume.id not in completed_cv_ids) or (first_resume.id not in first_downloaded_cv_ids)) %}
+{% if not resumes or (first_resume.id not in completed_cv_ids) or (first_resume.id not in first_downloaded_cv_ids) %}
 <section class="mb-8 rounded-xl border border-blue-100 bg-blue-50/60 p-5" aria-labelledby="getting-started-heading">
   <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
     <div>
@@ -82,83 +47,30 @@
 </section>
 {% endif %}
 <!-- Stats row -->
-<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4 mb-8">
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
   {% set stats = [
-    ('CVs created', resume_count, 'text-blue-600', 'bg-blue-50',
+    ('My CVs', resumes|length, 'text-blue-600', 'bg-blue-50',
       'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'),
-    ('Cover letters', cover_letter_count, 'text-purple-600', 'bg-purple-50',
+    ('Cover letters', cover_letters|length, 'text-purple-600', 'bg-purple-50',
       'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z'),
-    ('ATS checks', ats_report_count, 'text-green-600', 'bg-green-50',
+    ('Latest ATS score', (recent_report.score ~ '%') if recent_report else '—', 'text-green-600', 'bg-green-50',
       'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z'),
-    ('Job matches', job_match_count, 'text-orange-600', 'bg-orange-50',
+    ('AI uses today', daily_ai_used, 'text-orange-600', 'bg-orange-50',
       'M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z'),
-    ('Applications', application_count, 'text-indigo-600', 'bg-indigo-50',
-      'M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01'),
-    ('Active job alerts', active_alert_count, 'text-rose-600', 'bg-rose-50',
-      'M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 004 0'),
   ] %}
   {% for label, value, text_cls, bg_cls, icon in stats %}
-  <div class="tile">
+  <div class="bg-white rounded-xl p-5 border border-gray-100 shadow-sm">
     <div class="flex items-center justify-between">
-      <p class="tile-label">{{ label }}</p>
+      <p class="text-sm text-gray-500 font-medium">{{ label }}</p>
       <span class="w-9 h-9 rounded-lg {{ bg_cls }} {{ text_cls }} flex items-center justify-center">
         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" d="{{ icon }}"/>
         </svg>
       </span>
     </div>
-    <p class="tile-value">{{ value }}</p>
+    <p class="text-3xl font-bold mt-3 text-gray-900">{{ value }}</p>
   </div>
   {% endfor %}
-</div>
-
-<!-- Job search snapshot -->
-<div class="grid lg:grid-cols-5 gap-6 mb-8">
-  <section class="lg:col-span-3 card card-pad" aria-labelledby="pipeline-heading">
-    <div class="flex items-start justify-between gap-3">
-      <div><h2 id="pipeline-heading" class="font-bold text-gray-900">Application pipeline</h2><p class="text-sm text-gray-500 mt-0.5">Where every opportunity stands.</p></div>
-      <a href="{{ url_for('dashboard.applications') }}" class="text-sm font-semibold" style="color: var(--blue-700);">Open workspace →</a>
-    </div>
-    <div class="pipeline mt-4">
-      {% for key, label in [('saved','Saved'),('applied','Applied'),('interview','Interview'),('offer','Offer')] %}
-      <a href="{{ url_for('dashboard.applications', status=key) }}"><b>{{ pipeline[key] }}</b><span>{{ label }}</span></a>
-      {% endfor %}
-    </div>
-    {% if upcoming_deadlines %}
-    <h3 class="text-xs font-bold uppercase tracking-wide text-gray-500 mt-5 mb-2">Upcoming deadlines</h3>
-    <ul class="space-y-2">
-      {% for item in upcoming_deadlines %}
-      <li class="flex items-center justify-between gap-3 text-sm">
-        <span class="truncate"><strong class="text-gray-900">{{ item.job_title }}</strong> <span class="text-gray-500">· {{ item.company_name }}</span></span>
-        <span class="badge badge-warn flex-shrink-0">{{ item.deadline.strftime('%d %b') }}</span>
-      </li>
-      {% endfor %}
-    </ul>
-    {% elif not pipeline_total %}
-    <p class="text-sm text-gray-500 mt-5">Nothing tracked yet. Save a vacancy from <a href="{{ url_for('dashboard.job_discovery') }}" class="font-semibold underline" style="color: var(--blue-700);">Find Jobs</a> or add one by hand in your workspace.</p>
-    {% endif %}
-  </section>
-
-  <section class="lg:col-span-2 card card-pad" aria-labelledby="latest-jobs-heading">
-    <div class="flex items-start justify-between gap-3">
-      <div><h2 id="latest-jobs-heading" class="font-bold text-gray-900">Latest vacancies</h2><p class="text-sm text-gray-500 mt-0.5">{{ active_jobs_total }} open listing{{ '' if active_jobs_total == 1 else 's' }}</p></div>
-      <a href="{{ url_for('dashboard.job_discovery') }}" class="text-sm font-semibold" style="color: var(--blue-700);">Browse →</a>
-    </div>
-    {% if latest_jobs %}
-    <ul class="mt-3 divide-y divide-gray-100">
-      {% for job in latest_jobs %}
-      <li class="py-3">
-        <a href="{{ job.url }}" target="_blank" rel="noopener noreferrer" class="block">
-          <p class="font-semibold text-sm text-gray-900 leading-snug">{{ job.title|truncate(70) }}</p>
-          <p class="text-xs text-gray-500 mt-0.5">{{ job.company_name }}{% if job.location %} · {{ job.location }}{% endif %}</p>
-        </a>
-      </li>
-      {% endfor %}
-    </ul>
-    {% else %}
-    <p class="text-sm text-gray-500 mt-4">No vacancies yet. {% if current_user.is_admin %}<a href="{{ url_for('admin.job_sources') }}" class="font-semibold underline" style="color: var(--blue-700);">Add a job source</a> to start importing.{% else %}New listings appear here as sources are synced.{% endif %}</p>
-    {% endif %}
-  </section>
 </div>
 
 {# Career intelligence: summarize the user's own ATS history and next actions. #}

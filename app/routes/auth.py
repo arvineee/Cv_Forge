@@ -10,7 +10,7 @@ import secrets
 import requests as http_requests
 from datetime import datetime, timezone, timedelta
 
-from app.models import db, User, Profile, ActivityLog, UserSettings, Resume
+from app.models import db, User, Profile, ActivityLog, UserSettings
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 
@@ -119,10 +119,7 @@ def register():
         db.session.add(user)
         db.session.flush()
         _create_user_profile(user)
-        from app.services.acquisition_tracking import get_signup_attribution
-        _log_activity(user.id, "register", {
-            "method": "email", **get_signup_attribution()
-        })
+        _log_activity(user.id, "register", {"method": "email"})
         db.session.commit()
 
         try:
@@ -184,10 +181,7 @@ def login():
 
         session.pop("impersonator_id", None)
         login_user(user, remember=remember)
-        if next_url:
-            return redirect(next_url)
-        has_cv = Resume.query.filter_by(user_id=user.id).first() is not None
-        return redirect(url_for("dashboard.index") if has_cv else url_for("dashboard.onboarding"))
+        return redirect(next_url or url_for("dashboard.index"))
 
     return render_template("auth/login.html", next_url=next_url)
 
@@ -384,6 +378,7 @@ def google_callback():
     user = User.query.filter_by(google_id=google_id).first()
     if not user:
         user = User.query.filter_by(email=email).first()
+
     if user and not user.is_active:
         flash("Your account has been deactivated. Please contact support.", "error")
         return redirect(url_for("auth.login"))
@@ -410,10 +405,6 @@ def google_callback():
         db.session.add(user)
         db.session.flush()
         _create_user_profile(user)
-        from app.services.acquisition_tracking import get_signup_attribution
-        _log_activity(user.id, "register", {
-            "method": "google", **get_signup_attribution()
-        })
 
     user.last_login_at = datetime.now(timezone.utc)
     _log_activity(user.id, "login", {"method": "google"})
@@ -421,10 +412,7 @@ def google_callback():
     session.pop("impersonator_id", None)
     login_user(user, remember=True)
     flash(f"Welcome, {user.first_name or user.email}!", "success")
-    if next_url:
-        return redirect(next_url)
-    has_cv = Resume.query.filter_by(user_id=user.id).first() is not None
-    return redirect(url_for("dashboard.index") if has_cv else url_for("dashboard.onboarding"))
+    return redirect(next_url or url_for("dashboard.index"))
 
 
 

@@ -15,8 +15,8 @@ from flask import Blueprint, render_template, request, flash, redirect, url_for,
 from flask_login import login_required, current_user
 from functools import wraps
 from app.models import (db, User, Payment, Subscription, ActivityLog, AIUsage, Template,
-                        PricingPlan, Offer, OfferRedemption, Feedback, Resume,
-                        ManualPaymentClaim, BroadcastEmail, Notification, PageVisit, utcnow)
+                        PricingPlan, Offer, OfferRedemption, Feedback,
+                        ManualPaymentClaim, BroadcastEmail, Notification, utcnow)
 
 admin_bp = Blueprint("admin", __name__)
 
@@ -41,22 +41,12 @@ def index():
     premium_users = User.query.filter_by(plan="premium").count()
     total_revenue = db.session.query(
         db.func.sum(Payment.amount)
-    ).filter_by(status="success", currency="KES").scalar() or 0
+    ).filter_by(status="success").scalar() or 0
     daily_ai_usage = AIUsage.get_total_daily_count()
 
     from app.services.nudge_service import get_nudge_candidates
     nudge_due_count = len(get_nudge_candidates())
     pending_claims = ManualPaymentClaim.query.filter_by(status="pending").count()
-
-    # Lightweight operational snapshot for the admin home. These are read-only
-    # aggregate queries and reuse the existing tables; no schema changes needed.
-    from datetime import datetime, timedelta, timezone
-    seven_days_ago = datetime.now(timezone.utc) - timedelta(days=7)
-    new_users_7d = User.query.filter(User.created_at >= seven_days_ago).count()
-    total_resumes = Resume.query.count()
-    draft_resumes = Resume.query.filter_by(status="draft").count()
-    recent_users = User.query.order_by(User.created_at.desc()).limit(6).all()
-    recent_payments = Payment.query.order_by(Payment.created_at.desc()).limit(5).all()
 
     return render_template("admin/index.html",
                            total_users=total_users,
@@ -65,31 +55,7 @@ def index():
                            total_revenue=total_revenue,
                            daily_ai_usage=daily_ai_usage,
                            nudge_due_count=nudge_due_count,
-                           pending_claims=pending_claims,
-                           new_users_7d=new_users_7d,
-                           total_resumes=total_resumes,
-                           draft_resumes=draft_resumes,
-                           recent_users=recent_users,
-                           recent_payments=recent_payments)
-
-
-@admin_bp.route("/conversion")
-@login_required
-@admin_required
-def conversion():
-    """Signup-cohort first-CV funnel and first-touch acquisition sources."""
-    from app.services.growth_analytics import build_growth_report
-
-    days = request.args.get("days", 30, type=int)
-    if days not in (7, 30, 90):
-        days = 30
-    report = build_growth_report(days)
-    metrics = report["funnel"] + report["funnel_rates"]
-    return render_template(
-        "admin/conversion.html", metrics=metrics, days=days,
-        acquisition_sources=report["acquisition_sources"],
-        acquisition_campaigns=report["acquisition_campaigns"],
-    )
+                           pending_claims=pending_claims)
 
 
 # ── Users ─────────────────────────────────────────────────────────
@@ -227,94 +193,6 @@ def payment_methods():
     }
     return render_template("admin/payment_methods.html", providers=PROVIDERS,
                            status=status, configured=configured)
-
-
-# ── Job sources (approved job feed URLs) ──────────────────────────
-
-@admin_bp.route("/job-sources", methods=["GET", "POST"])
-@login_required
-@admin_required
-def job_sources():
-    """Add, pause, test, sync and remove approved job feed URLs.
-
-    Replaces hardcoding JOB_FEEDS_JSON / JOB_FEED_ALLOWED_DOMAINS in .env.
-    """
-    from app.models import JobFeedSource, JobOpportunity
-    from app.services import job_discovery as jd
-
-    jd.ensure_schema()
-
-    if request.method == "POST":
-        action = request.form.get("action", "")
-        source = None
-        if request.form.get("id", "").isdigit():
-            source = db.session.get(JobFeedSource, int(request.form["id"]))
-
-        def audit(name, **details):
-            db.session.add(ActivityLog(user_id=current_user.id, action=name, resource_type="job_feed_source",
-                                       resource_id=source.id if source else None,
-                                       ip_address=request.remote_addr, details=details))
-
-        if action == "add":
-            try:
-                url = jd.normalize_feed_url(request.form.get("url", ""))
-            except ValueError as exc:
-                flash(str(exc), "error")
-                return redirect(url_for("admin.job_sources"))
-            if JobFeedSource.query.filter_by(url=url).first():
-                flash("That feed is already in your list.", "warning")
-                return redirect(url_for("admin.job_sources"))
-            check = jd.check_feed(url)
-            if not check["ok"] and request.form.get("force") != "1":
-                flash(f"Not saved: {check['message']} Tick 'Save anyway' to add it regardless.", "error")
-                return redirect(url_for("admin.job_sources"))
-            host = (jd.urlparse(url).hostname or "")
-            source = JobFeedSource(
-                name=(request.form.get("name", "").strip() or host)[:120], url=url,
-                country=(request.form.get("country", "").strip() or "Kenya")[:80],
-                location=(request.form.get("location", "").strip()[:180] or None),
-                employment_type=(request.form.get("employment_type", "").strip()[:60] or None))
-            db.session.add(source)
-            db.session.flush()
-            audit("admin_job_source_added", url=url)
-            db.session.commit()
-            flash(f"Added {source.name}. {check['message']}", "success")
-            if check["ok"] and request.form.get("sync_now") == "1":
-                result = jd.sync_job_feeds()
-                flash(f"Imported {result['created']} new listings.", "success")
-        elif action == "import_env":
-            added = jd.import_env_sources()
-            flash(f"Imported {added} feed(s) from your .env file." if added else "Nothing new to import from .env.",
-                  "success" if added else "info")
-        elif action == "sync":
-            result = jd.sync_job_feeds()
-            flash("Sync finished: " + ", ".join(f"{k} {v}" for k, v in result.items() if v), "success" if not result["errors"] else "warning")
-        elif source is None:
-            abort(404)
-        elif action == "toggle":
-            source.is_active = not source.is_active
-            audit("admin_job_source_toggled", active=source.is_active)
-            db.session.commit()
-            flash(f"{source.name} is now {'active' if source.is_active else 'paused'}.", "success" if source.is_active else "warning")
-        elif action == "delete":
-            name = source.name
-            audit("admin_job_source_deleted", url=source.url)
-            db.session.delete(source)
-            db.session.commit()
-            flash(f"Removed {name}. Listings already imported stay until the next sync deactivates them.", "info")
-        elif action == "test":
-            check = jd.check_feed(source.url)
-            flash(f"{source.name}: {check['message']}" + (f" e.g. “{check['samples'][0]}”" if check["samples"] else ""),
-                  "success" if check["ok"] else "error")
-        else:
-            abort(400)
-        return redirect(url_for("admin.job_sources"))
-
-    sources = JobFeedSource.query.order_by(JobFeedSource.created_at.desc()).all()
-    env_feeds, _ = jd._env_feed_config()
-    env_pending = [f for f in env_feeds if f.get("url") and not any(s.url == str(f["url"]).strip() for s in sources)]
-    live_count = JobOpportunity.query.filter_by(is_active=True).count()
-    return render_template("admin/job_sources.html", sources=sources, env_pending=env_pending, live_count=live_count)
 
 
 # ── Pricing Plans ─────────────────────────────────────────────────
@@ -625,27 +503,59 @@ def visitors():
 
 # ── Growth dashboard ──────────────────────────────────────────────
 
-@admin_bp.route("/unit-economics")
-@login_required
-@admin_required
-def unit_economics():
-    """Read-only revenue and variable-usage baseline; never mixes currencies."""
-    from app.services.unit_economics import build_unit_economics_report
-    days = request.args.get("days", 30, type=int)
-    report = build_unit_economics_report(days)
-    return render_template("admin/unit_economics.html", **report)
-
-
 @admin_bp.route("/growth")
 @login_required
 @admin_required
 def growth():
-    """Founder dashboard: signup cohorts, acquisition, activation, retention and gross revenue."""
-    from app.services.growth_analytics import build_growth_report
+    """Founder-facing acquisition, activation and revenue snapshot.
+
+    Uses existing User, ActivityLog and Payment records; no schema migration
+    or third-party analytics dependency is required. Revenue is grouped by
+    currency so future multi-currency transactions are never added together.
+    """
+    from datetime import timedelta
+    from sqlalchemy import func
 
     days = request.args.get("days", 30, type=int)
-    report = build_growth_report(days)
-    return render_template("admin/growth.html", **report)
+    if days not in (7, 30, 90):
+        days = 30
+    cutoff = utcnow() - timedelta(days=days)
+
+    signups = User.query.filter(User.created_at >= cutoff).count()
+    activated_users = (db.session.query(func.count(func.distinct(User.id)))
+        .join(ActivityLog, ActivityLog.user_id == User.id)
+        .filter(User.created_at >= cutoff,
+                ActivityLog.action == "cv_create",
+                ActivityLog.created_at >= cutoff).scalar()) or 0
+
+    paid_customers = (db.session.query(func.count(func.distinct(User.id)))
+        .join(Payment, Payment.user_id == User.id)
+        .filter(User.created_at >= cutoff,
+                Payment.status == "success",
+                Payment.created_at >= cutoff).scalar()) or 0
+
+    revenue_rows = (db.session.query(Payment.currency, func.sum(Payment.amount))
+        .filter(Payment.status == "success", Payment.created_at >= cutoff)
+        .group_by(Payment.currency).all())
+    revenue_by_currency = [
+        {"currency": currency or "KES", "amount": int(amount or 0)}
+        for currency, amount in revenue_rows
+    ]
+
+    signup_daily = (db.session.query(func.date(User.created_at).label("day"),
+                                      func.count(User.id).label("count"))
+        .filter(User.created_at >= cutoff)
+        .group_by("day").order_by("day").all())
+
+    activation_rate = round((activated_users / signups) * 100, 1) if signups else 0
+    paid_conversion = round((paid_customers / signups) * 100, 1) if signups else 0
+
+    return render_template(
+        "admin/growth.html", days=days, signups=signups,
+        activated_users=activated_users, paid_customers=paid_customers,
+        revenue_by_currency=revenue_by_currency, signup_daily=signup_daily,
+        activation_rate=activation_rate, paid_conversion=paid_conversion,
+    )
 
 
 # ── Offers (time-limited discounts) ───────────────────────────────
@@ -976,9 +886,7 @@ def claim_approve(claim_id):
         db.session.add(Notification(
             user_id=claim.user_id,
             title="Payment confirmed",
-            message=("We verified your payment and added your AI credits to your wallet."
-                     if claim.subscription and claim.subscription.plan == "credits"
-                     else "We verified your payment and activated your plan.")
+            message="We verified your payment and activated your plan."
                     + (f" {note}" if note else ""),
             type="success", action_url="/billing/",
         ))
@@ -994,7 +902,7 @@ def claim_approve(claim_id):
             current_app.logger.warning(f"Claim-approved email failed for claim {claim.id}: {e}")
 
     if activated:
-        flash("Claim approved and payment fulfilled.", "success")
+        flash("Claim approved and plan activated.", "success")
     else:
         flash("Claim marked approved, but no pending subscription matched the reference. "
               "You may need to set the plan manually via Manual Plan.", "warning")
@@ -1167,19 +1075,18 @@ def broadcast():
         if audience not in ("all", "free", "paid", "verified", "newsletter"):
             audience = "all"
 
-        # Broadcasts are product/marketing announcements. Always enforce
-        # the user's newsletter preference, regardless of the plan filter.
-        from app.models import UserSettings
-        q = (User.query.join(UserSettings, UserSettings.user_id == User.id)
-             .filter(User.is_active.is_(True), UserSettings.email_newsletter.is_(True)))
+        q = User.query.filter(User.is_active.is_(True))
         if audience == "free":
             q = q.filter(User.plan == "free")
         elif audience == "paid":
             q = q.filter(User.plan != "free", User.plan_expires_at > utcnow())
         elif audience == "verified":
             q = q.filter(User.is_verified.is_(True))
-        # `newsletter` remains accepted for old forms/bookmarks; the base
-        # query already limits every broadcast audience to opted-in users.
+        elif audience == "newsletter":
+            from app.models import UserSettings
+            q = q.join(UserSettings, UserSettings.user_id == User.id).filter(
+                UserSettings.email_newsletter.is_(True)
+            )
 
         recipients = q.order_by(User.created_at.asc()).all()
 

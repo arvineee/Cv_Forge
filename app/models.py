@@ -8,7 +8,6 @@ Adds: ManualPaymentClaim (webhook-missed payment verification) and
 BroadcastEmail (audit log of admin announcements).
 """
 from datetime import datetime, timezone, timedelta
-from sqlalchemy.orm import synonym
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -309,8 +308,6 @@ class Subscription(db.Model):
     status = db.Column(db.String(20), default="pending")
     payment_reference = db.Column(db.String(255), nullable=True, index=True)
     lipana_transaction_id = db.Column(db.String(255), nullable=True)
-    # Generic Python-level alias; keep the legacy DB column to avoid a migration.
-    provider_transaction_id = synonym("lipana_transaction_id")
     start_date = db.Column(db.DateTime(timezone=True), nullable=True)
     end_date = db.Column(db.DateTime(timezone=True), nullable=True)
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
@@ -322,7 +319,7 @@ class Subscription(db.Model):
         self.start_date = utcnow()
         self.end_date = self.start_date + timedelta(days=days)
         if transaction_id:
-            self.provider_transaction_id = transaction_id
+            self.lipana_transaction_id = transaction_id
 
     def __repr__(self):
         return f"<Subscription user={self.user_id} plan={self.plan} status={self.status}>"
@@ -341,17 +338,13 @@ class Payment(db.Model):
     lipana_transaction_id = db.Column(db.String(255), unique=True, nullable=True, index=True)
     lipana_checkout_request_id = db.Column(db.String(255), nullable=True)
     lipana_payment_link_id = db.Column(db.String(255), nullable=True)
-    # Generic aliases retain the existing production schema and historical rows.
-    provider_transaction_id = synonym("lipana_transaction_id")
-    provider_reference = synonym("lipana_checkout_request_id")
-    provider_payment_link_id = synonym("lipana_payment_link_id")
     phone = db.Column(db.String(30), nullable=True)
     raw_webhook = db.Column(db.JSON, nullable=True)
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at = db.Column(db.DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
     def __repr__(self):
-        return f"<Payment {self.provider_transaction_id} {self.status}>"
+        return f"<Payment {self.lipana_transaction_id} {self.status}>"
 
 
 class AIUsage(db.Model):
@@ -372,10 +365,7 @@ class AIUsage(db.Model):
 
     @classmethod
     def log_usage(cls, user_id: int, feature: str, prompt: str = ""):
-        """Add usage and debit one prepaid credit beyond the included daily limit."""
-        from app.services.ai_credits import spend_credit_if_over_limit
-        if not spend_credit_if_over_limit(user_id, feature):
-            raise RuntimeError("Your included AI allowance and prepaid credits are exhausted.")
+        """Add a usage record. Caller must commit the session."""
         db.session.add(cls(
             user_id=user_id,
             feature=feature,
@@ -409,28 +399,6 @@ class AIUsage(db.Model):
 
     def __repr__(self):
         return f"<AIUsage user={self.user_id} feature={self.feature}>"
-
-
-class AICreditWallet(db.Model):
-    """Prepaid AI credit balance; one credit funds one eligible AI request."""
-    __tablename__ = "ai_credit_wallets"
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), unique=True, nullable=False, index=True)
-    balance = db.Column(db.Integer, nullable=False, default=0)
-    updated_at = db.Column(db.DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
-
-
-class AICreditTransaction(db.Model):
-    """Immutable credit ledger. Reference uniqueness makes fulfilment idempotent."""
-    __tablename__ = "ai_credit_transactions"
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
-    reference = db.Column(db.String(100), unique=True, nullable=False, index=True)
-    kind = db.Column(db.String(20), nullable=False)  # purchase or usage
-    amount = db.Column(db.Integer, nullable=False)  # positive grant, negative spend
-    balance_after = db.Column(db.Integer, nullable=False)
-    description = db.Column(db.String(255), nullable=True)
-    created_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
 
 
 class JobMatch(db.Model):
@@ -515,8 +483,7 @@ class UserSettings(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, unique=True)
     email_on_payment = db.Column(db.Boolean, default=True)
     email_on_expiry = db.Column(db.Boolean, default=True)
-    # Marketing email preference is opt-in for newly created settings.
-    email_newsletter = db.Column(db.Boolean, default=False)
+    email_newsletter = db.Column(db.Boolean, default=True)
     public_profile = db.Column(db.Boolean, default=False)
     allow_analytics = db.Column(db.Boolean, default=True)
     theme = db.Column(db.String(20), default="light")
@@ -770,6 +737,10 @@ class JobOpportunity(db.Model):
     country = db.Column(db.String(80), nullable=False, default="International", index=True)
     location = db.Column(db.String(180), nullable=True, index=True)
     employment_type = db.Column(db.String(60), nullable=True)
+    profession = db.Column(db.String(80), nullable=False, default="Other", index=True)
+    employment_level = db.Column(db.String(60), nullable=True)
+    work_mode = db.Column(db.String(30), nullable=True)
+    expires_at = db.Column(db.DateTime, nullable=True, index=True)
     published_at = db.Column(db.DateTime, nullable=True, index=True)
     last_seen_at = db.Column(db.DateTime, nullable=False, default=utcnow)
     is_active = db.Column(db.Boolean, nullable=False, default=True, index=True)
@@ -777,37 +748,6 @@ class JobOpportunity(db.Model):
 
     def __repr__(self):
         return f"<JobOpportunity {self.title!r} from {self.source_name!r}>"
-
-
-class JobFeedSource(db.Model):
-    """An approved RSS/Atom job feed, managed from Admin -> Job sources.
-
-    Replaces hardcoding JOB_FEEDS_JSON / JOB_FEED_ALLOWED_DOMAINS in .env.
-    Adding an active source approves its hostname for fetching; the importer
-    still enforces HTTPS, public IPs, no redirects and size limits.
-    """
-    __tablename__ = "job_feed_sources"
-
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(120), nullable=False)
-    url = db.Column(db.String(1000), nullable=False, unique=True)
-    country = db.Column(db.String(80), nullable=False, default="Kenya")
-    location = db.Column(db.String(180), nullable=True)
-    employment_type = db.Column(db.String(60), nullable=True)
-    is_active = db.Column(db.Boolean, nullable=False, default=True, index=True)
-    last_synced_at = db.Column(db.DateTime, nullable=True)
-    last_status = db.Column(db.String(20), nullable=True)  # ok | error | blocked
-    last_message = db.Column(db.String(300), nullable=True)
-    last_entry_count = db.Column(db.Integer, nullable=False, default=0)
-    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
-
-    @property
-    def host(self):
-        from urllib.parse import urlparse
-        return (urlparse(self.url).hostname or "").lower()
-
-    def __repr__(self):
-        return f"<JobFeedSource {self.name!r} {self.url!r}>"
 
 
 class JobAlertPreference(db.Model):

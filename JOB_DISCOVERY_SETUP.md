@@ -1,15 +1,15 @@
-> **Update:** job feed URLs are now managed in the app at **Admin -> Job sources**. Paste a feed URL, it is tested and approved automatically, and listings import immediately. The .env settings described below still work and can be imported with one click.
-
 # CVForge Job Discovery — operator setup
 
 Sprint 007 adds an RSS/Atom vacancy catalogue. It does **not** scrape job-board pages, bypass access controls, or assume that a website offers a public feed. Only feeds you have permission to consume and display should be configured.
 
 ## What is included
 
-- Authenticated `/career/jobs` search by keyword, country and location.
-- Vacancy cards with the original publisher link, save-to-Career-Workspace action and CV matching shortcut.
+- Authenticated `/career/jobs` search by keyword, profession, country, county/town, experience level and work arrangement, with newest/oldest sorting.
+- Automatic profession, experience-level and remote/hybrid/on-site classification, with a backfill command for existing records. Labels are heuristic and should be treated as discovery aids, not employer-confirmed data.
+- Vacancy cards with original publisher links, source attribution, save-to-Career-Workspace and CV matching shortcuts.
 - RSS and Atom ingestion through `flask sync-job-feeds`.
-- Deduplication by a SHA-256 key derived from source name and feed GUID/ID (or link); listings missing from a successfully fetched feed are deactivated.
+- Cross-feed deduplication by normalized canonical vacancy URL (tracking parameters and fragments are removed).
+- Explicit expiry support when a feed provides a structured deadline/expiry field. Missing items are only deactivated when an operator explicitly configures `complete_snapshot: true`; never enable this for paginated or partial feeds.
 - Configurable HTTPS hostname allow-list, no redirects, a 2 MB response cap, 15-second read timeout and a 200-entry per-feed processing cap.
 - No AI calls are made during feed sync. CV matching uses the existing Job Match workflow when the user chooses it.
 
@@ -20,18 +20,24 @@ Back up the production database first. Apply exactly one script matching the liv
 - PostgreSQL: `migrations_manual/002_create_job_opportunities_postgresql.sql`
 - SQLite: `migrations_manual/002_create_job_opportunities_sqlite.sql`
 
-Do not run both. The Sprint 005 `job_applications` migration must already be applied as well.
+For an existing Sprint 007/008 installation, also apply the new profession/expiry migration once:
+- PostgreSQL: `migrations_manual/004_job_search_taxonomy_postgresql.sql`
+- SQLite: `migrations_manual/004_job_search_taxonomy_sqlite.sql`
+
+Do not run both database-engine variants. Back up the production database first. The base `job_opportunities` table must already exist before migration 004.
 
 ## 2. Configure sources on Ubuntu
 
 Add these values to the existing production environment file (do not replace the file):
 
 ```dotenv
-JOB_FEED_ALLOWED_DOMAINS=careers.example.org,work.example.net
-JOB_FEEDS_JSON=[{"name":"Example Careers","url":"https://careers.example.org/jobs/rss.xml","country":"Kenya","location":"Kenya"}]
+JOB_FEED_ALLOWED_DOMAINS=www.ajiraplex.com,jubajobs.com
+JOB_FEEDS_JSON=[{"name":"AjiraPlex Kenya Jobs","url":"https://www.ajiraplex.com/partners/jobs/feed.rss?country=KE&limit=50&page=1&partner=cvforge&theme=teal&title=Jobs+in+Kenya","country":"Kenya","location":"Kenya","complete_snapshot":false},{"name":"JubaJobs Regional Jobs","url":"https://jubajobs.com/feed/jobs","country":"International","location":"Africa / International","complete_snapshot":false}]
 ```
 
-These are illustrative placeholders, not real feeds. Replace them with verified feed URLs and domains that the publisher permits CVForge to consume. `JOB_FEED_ALLOWED_DOMAINS` must list the feed hosts. Keep the domain list as narrow as possible. The feed URL must use HTTPS and redirects are rejected.
+The two sample feed URLs are published by their respective providers: AjiraPlex offers a Kenya-filtered RSS feed and documents that only published, approved, open vacancies are included; JubaJobs publishes a jobs RSS feed for partner websites. JubaJobs is a regional source, not Kenya-only, so it is labelled International in this example. See https://www.ajiraplex.com/partners/jobs and https://jubajobs.com/partners. Configure only feeds whose terms permit your intended use. `JOB_FEED_ALLOWED_DOMAINS` must list the feed hosts. Keep the domain list narrow. The feed URL must use HTTPS and redirects are rejected.
+
+MyJobMag Kenya also documents summarized, detailed and aggregate RSS feeds at https://www.myjobmag.co.ke/feeds/. Copy the exact feed URL supplied by MyJobMag before adding it; do not guess an endpoint.
 
 A source may be RSS or Atom. Feed entries should expose title, link, and description/summary/content. Author/creator is used as the employer label when available; otherwise the UI says “See original listing”. Do not assume every feed has company, salary, location, closing date or employment type fields.
 
@@ -41,9 +47,11 @@ From the project directory, with the production virtual environment activated:
 
 ```bash
 flask sync-job-feeds
+flask classify-job-listings
+flask expire-job-listings
 ```
 
-Run it once manually, inspect the reported counts and logs, then visit `https://cvforge.site/career/jobs` with a test account. Confirm original links, duplicates, text rendering and save-to-workspace behaviour.
+Run the sync once manually, inspect the reported counts and logs, then visit `https://cvforge.site/career/jobs` with a test account. Confirm original links, duplicates, text rendering and save-to-workspace behaviour.
 
 ## 4. Schedule on Ubuntu
 
@@ -51,9 +59,10 @@ After manual verification, add a cron entry for the actual Linux service user. R
 
 ```cron
 15 */4 * * * cd /srv/cvforge/current && /srv/cvforge/venv/bin/flask sync-job-feeds >> /var/log/cvforge/job-feed-sync.log 2>&1
+30 3 * * * cd /srv/cvforge/current && /srv/cvforge/venv/bin/flask expire-job-listings >> /var/log/cvforge/job-feed-expiry.log 2>&1
 ```
 
-Create the log directory with restricted permissions and configure log rotation. Do not run the command concurrently from multiple schedulers. The importer is idempotent for the same source name and GUID/link.
+Create the log directory with restricted permissions and configure log rotation. Do not run the command concurrently from multiple schedulers. The importer is idempotent for the same canonical listing URL. Run `flask classify-job-listings` after applying migration 004 to backfill the profession filters for older records. The expiry command only removes listings with an explicit parsed deadline; it does not guess expiry based on age.
 
 ## Security and editorial controls
 

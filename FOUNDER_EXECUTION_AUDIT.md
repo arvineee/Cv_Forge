@@ -15,7 +15,7 @@ The next phase should strengthen the existing product and instrument the funnel 
 
 - Flask application factory and blueprints for authentication, dashboard, CVs, cover letters, ATS, billing, administration, webhooks, templates, API, support, SEO, feedback and guides.
 - SQLAlchemy models for users, profiles, resumes, resume versions, cover letters, templates, subscriptions, payments, AI usage, job matches, ATS reports, activity logs, notifications, settings, visitor tracking, offers, feedback, payment claims and broadcast email logs.
-- The two configured checkout providers are Paystack (cards) and IntaSend (M-Pesa). Legacy Lipana-named database fields and a legacy Lipana webhook handler remain in the source for compatibility; they are not a configured checkout provider.
+- Payment service modules for Paystack and IntaSend, plus webhook handlers for Paystack, Lipana and IntaSend.
 - Existing tests under `tests/`.
 - Existing `JobMatch` model is a saved job-description comparison record; it is not a complete public job board or employer ATS.
 - Pricing plan schema currently stores `price_kes`; subscriptions and payments have a currency field, but the plan catalog itself is not a full multi-currency price-book implementation.
