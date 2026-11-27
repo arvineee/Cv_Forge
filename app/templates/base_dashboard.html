@@ -48,6 +48,11 @@
           </svg>
           Admin Panel
         </a>
+        <a href="{{ url_for('admin.job_sources') }}"
+           class="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-lg text-sm font-medium {% if request.endpoint == 'admin.job_sources' %}bg-blue-600 text-white{% else %}text-gray-400 hover:bg-gray-800 hover:text-white{% endif %}">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          Job Sources
+        </a>
       </div>
       {% endif %}
     </nav>

@@ -722,6 +722,27 @@ class JobApplication(db.Model):
         return f"<JobApplication {self.job_title!r} at {self.company_name!r}>"
 
 
+class JobFeedSource(db.Model):
+    """Admin-approved RSS/Atom feed used by the job discovery importer."""
+    __tablename__ = "job_feed_sources"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    url = db.Column(db.String(1000), nullable=False, unique=True)
+    country = db.Column(db.String(80), nullable=False, default="Kenya")
+    location = db.Column(db.String(180), nullable=True)
+    employment_type = db.Column(db.String(60), nullable=True)
+    is_active = db.Column(db.Boolean, nullable=False, default=True, index=True)
+    last_synced_at = db.Column(db.DateTime, nullable=True)
+    last_status = db.Column(db.String(20), nullable=True)
+    last_message = db.Column(db.String(300), nullable=True)
+    last_entry_count = db.Column(db.Integer, nullable=False, default=0)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+    def __repr__(self):
+        return f"<JobFeedSource {self.name!r}>"
+
+
 class JobOpportunity(db.Model):
     """Public vacancy imported from an operator-approved RSS/Atom source."""
     __tablename__ = "job_opportunities"

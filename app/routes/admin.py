@@ -16,7 +16,7 @@ from flask_login import login_required, current_user
 from functools import wraps
 from app.models import (db, User, Payment, Subscription, ActivityLog, AIUsage, Template,
                         PricingPlan, Offer, OfferRedemption, Feedback,
-                        ManualPaymentClaim, BroadcastEmail, Notification, utcnow)
+                        ManualPaymentClaim, BroadcastEmail, Notification, JobFeedSource, JobOpportunity, utcnow)
 
 admin_bp = Blueprint("admin", __name__)
 
@@ -1145,3 +1145,97 @@ def broadcast():
                            recent=recent, states={b.id: _broadcast_state(b) for b in recent},
                            preview_subject=None, preview_body=None,
                            preview_count=None, subject="", body="", audience="all")
+
+
+# ── Job source management ──────────────────────────────────────────
+
+@admin_bp.route("/job-sources", methods=["GET", "POST"])
+@login_required
+@admin_required
+def job_sources():
+    from app.services.job_discovery import (
+        normalize_feed_url, check_feed, sync_one_source, import_env_sources,
+        sync_job_feeds,
+    )
+
+    if request.method == "POST":
+        action = (request.form.get("action") or "").strip()
+        if action == "add":
+            raw_url = (request.form.get("url") or "").strip()
+            try:
+                feed_url = normalize_feed_url(raw_url)
+            except ValueError as exc:
+                flash(str(exc), "danger")
+                return redirect(url_for("admin.job_sources"))
+            existing = JobFeedSource.query.filter_by(url=feed_url).first()
+            if existing:
+                flash("That feed URL is already registered.", "warning")
+                return redirect(url_for("admin.job_sources"))
+            check = check_feed(feed_url)
+            if not check.get("ok") and request.form.get("force") != "1":
+                flash("Feed test failed: " + str(check.get("message") or "Unknown feed error") + ". You can save it only if you have verified the URL.", "danger")
+                return redirect(url_for("admin.job_sources"))
+            from urllib.parse import urlparse
+            host = (urlparse(feed_url).hostname or "").lower()
+            allowed = {x.strip().lower() for x in (current_app.config.get("JOB_FEED_ALLOWED_DOMAINS") or "").split(",") if x.strip()}
+            if host and host not in allowed:
+                allowed.add(host)
+                current_app.config["JOB_FEED_ALLOWED_DOMAINS"] = ",".join(sorted(allowed))
+            source = JobFeedSource(
+                name=(request.form.get("name") or "").strip()[:120] or host[:120],
+                url=feed_url, country=(request.form.get("country") or "Kenya").strip()[:80] or "Kenya",
+                location=(request.form.get("location") or "").strip()[:180] or None,
+                employment_type=(request.form.get("employment_type") or "").strip()[:60] or None,
+                is_active=True,
+                last_status="ok" if check.get("ok") else "error",
+                last_message=(check.get("message") or "Feed saved; first sync pending")[:300],
+                last_entry_count=int(check.get("entries") or 0),
+            )
+            db.session.add(source)
+            db.session.add(ActivityLog(user_id=current_user.id, action="admin_add_job_feed", resource_type="job_feed_source", ip_address=request.remote_addr, details={"name": source.name, "url": source.url}))
+            db.session.commit()
+            if request.form.get("sync_now") == "1" and check.get("ok"):
+                result = sync_one_source(source)
+                flash(f"Added {source.name}. Imported {result.get('created', 0)} new and updated {result.get('updated', 0)} vacancies.", "success")
+            else:
+                flash(f"Added {source.name} to approved job sources.", "success")
+            return redirect(url_for("admin.job_sources"))
+        if action in ("test", "toggle", "delete"):
+            source_id = request.form.get("id", type=int)
+            source = db.session.get(JobFeedSource, source_id) if source_id else None
+            if not source:
+                abort(404)
+            if action == "test":
+                result = check_feed(source.url)
+                source.last_synced_at = utcnow()
+                source.last_status = "ok" if result.get("ok") else "error"
+                source.last_message = (result.get("message") or "Feed checked")[:300]
+                source.last_entry_count = int(result.get("entries") or 0)
+                db.session.commit()
+                flash(f"{source.name}: {source.last_message}", "success" if result.get("ok") else "danger")
+            elif action == "toggle":
+                source.is_active = not source.is_active
+                db.session.commit()
+                flash(f"{source.name} {'resumed' if source.is_active else 'paused'}.", "success")
+            else:
+                JobOpportunity.query.filter_by(source_url=source.url).update({JobOpportunity.is_active: False}, synchronize_session=False)
+                db.session.delete(source)
+                db.session.commit()
+                flash("Job source removed. Previously imported vacancies have been deactivated.", "success")
+            return redirect(url_for("admin.job_sources"))
+        if action == "sync":
+            result = sync_job_feeds()
+            flash(f"Sync complete: {result['created']} new, {result['updated']} updated, {result['errors']} feed errors.", "success" if not result["errors"] else "warning")
+            return redirect(url_for("admin.job_sources"))
+        if action == "import_env":
+            count = import_env_sources()
+            flash(f"Imported {count} environment-configured feed(s).", "success")
+            return redirect(url_for("admin.job_sources"))
+        abort(404)
+
+    sources = JobFeedSource.query.order_by(JobFeedSource.created_at.desc()).all()
+    env_feeds, _ = __import__("app.services.job_discovery", fromlist=["_load_env_feed_config"])._load_env_feed_config()
+    known = {s.url for s in sources}
+    env_pending = [f for f in env_feeds if f.get("url") not in known]
+    live_count = JobOpportunity.query.filter_by(is_active=True).count()
+    return render_template("admin/job_sources.html", sources=sources, live_count=live_count, env_pending=env_pending)
