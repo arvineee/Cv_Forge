@@ -38,10 +38,55 @@
     {% endif %}
   </section>
 
-  <section class="grid gap-4 lg:grid-cols-3">
-    <article class="rounded-2xl border border-slate-200 bg-white p-5"><div class="flex items-center justify-between"><h3 class="font-semibold text-slate-900">AI usage today</h3><span class="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">Usage</span></div><p class="mt-4 text-3xl font-bold text-slate-950">{{ daily_ai_usage }}</p><p class="mt-1 text-sm text-slate-500">Recorded API calls today</p></article>
-    <article class="rounded-2xl border border-slate-200 bg-white p-5"><div class="flex items-center justify-between"><h3 class="font-semibold text-slate-900">Upgrade nudges</h3><span class="rounded-lg bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700">Growth</span></div><p class="mt-4 text-3xl font-bold text-slate-950">{{ nudge_due_count }}</p><p class="mt-1 text-sm text-slate-500">Users currently eligible for a nudge</p><a href="{{ url_for('admin.nudges') }}" class="mt-3 inline-block text-sm font-semibold text-blue-700">Manage nudges →</a></article>
-    <article class="rounded-2xl border border-slate-200 bg-white p-5"><div class="flex items-center justify-between"><h3 class="font-semibold text-slate-900">Administration</h3><span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">Shortcuts</span></div><div class="mt-4 grid grid-cols-2 gap-2"><a class="rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100" href="{{ url_for('admin.users') }}">Users</a><a class="rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100" href="{{ url_for('admin.payments') }}">Payments</a><a class="rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100" href="{{ url_for('admin.templates') }}">Templates</a><a class="rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100" href="{{ url_for('admin.feedback') }}">Feedback</a></div></article>
+  <section>
+    <div class="mb-4">
+      <h2 class="text-base font-bold text-slate-900">Administration workspace</h2>
+      <p class="mt-1 text-sm text-slate-500">All existing administration tools, organised by function.</p>
+    </div>
+    <div class="grid gap-4 xl:grid-cols-2">
+      <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-4 flex items-center justify-between"><div><h3 class="font-semibold text-slate-900">Platform & users</h3><p class="text-xs text-slate-500">Accounts, visitors and customer feedback</p></div><span class="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">Platform</span></div>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <a href="{{ url_for('admin.users') }}" class="rounded-xl border border-slate-100 px-3 py-3 text-sm font-medium text-slate-700 hover:border-blue-200 hover:bg-blue-50">Manage users <span class="float-right text-slate-400">→</span></a>
+          <a href="{{ url_for('admin.visitors') }}" class="rounded-xl border border-slate-100 px-3 py-3 text-sm font-medium text-slate-700 hover:border-blue-200 hover:bg-blue-50">Visitors <span class="float-right text-slate-400">→</span></a>
+          <a href="{{ url_for('admin.feedback') }}" class="rounded-xl border border-slate-100 px-3 py-3 text-sm font-medium text-slate-700 hover:border-blue-200 hover:bg-blue-50">User feedback <span class="float-right text-slate-400">→</span></a>
+        </div>
+      </article>
+
+      <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-4 flex items-center justify-between"><div><h3 class="font-semibold text-slate-900">Payments & subscriptions</h3><p class="text-xs text-slate-500">Payment operations, providers and plan configuration</p></div><span class="rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Revenue</span></div>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <a href="{{ url_for('admin.payments') }}" class="rounded-xl border border-slate-100 px-3 py-3 text-sm font-medium text-slate-700 hover:border-emerald-200 hover:bg-emerald-50">Payments <span class="float-right text-slate-400">→</span></a>
+          <a href="{{ url_for('admin.payment_methods') }}" class="rounded-xl border border-slate-100 px-3 py-3 text-sm font-medium text-slate-700 hover:border-emerald-200 hover:bg-emerald-50">Payment settings & methods <span class="float-right text-slate-400">→</span></a>
+          <a href="{{ url_for('admin.pricing') }}" class="rounded-xl border border-slate-100 px-3 py-3 text-sm font-medium text-slate-700 hover:border-emerald-200 hover:bg-emerald-50">Pricing plans <span class="float-right text-slate-400">→</span></a>
+          <a href="{{ url_for('admin.offers') }}" class="rounded-xl border border-slate-100 px-3 py-3 text-sm font-medium text-slate-700 hover:border-emerald-200 hover:bg-emerald-50">Offers & discounts <span class="float-right text-slate-400">→</span></a>
+          <a href="{{ url_for('admin.claims') }}" class="rounded-xl border border-slate-100 px-3 py-3 text-sm font-medium text-slate-700 hover:border-emerald-200 hover:bg-emerald-50">Payment claims{% if pending_claims %} <span class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{{ pending_claims }}</span>{% endif %}<span class="float-right text-slate-400">→</span></a>
+          <a href="{{ url_for('admin.manual_plan') }}" class="rounded-xl border border-slate-100 px-3 py-3 text-sm font-medium text-slate-700 hover:border-emerald-200 hover:bg-emerald-50">Manual plan activation <span class="float-right text-slate-400">→</span></a>
+        </div>
+      </article>
+
+      <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-4 flex items-center justify-between"><div><h3 class="font-semibold text-slate-900">Growth & analytics</h3><p class="text-xs text-slate-500">Conversion, revenue performance and retention</p></div><span class="rounded-lg bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700">Insights</span></div>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <a href="{{ url_for('admin.growth') }}" class="rounded-xl border border-slate-100 px-3 py-3 text-sm font-medium text-slate-700 hover:border-violet-200 hover:bg-violet-50">Growth & conversion <span class="float-right text-slate-400">→</span></a>
+          <a href="{{ url_for('admin.conversion') }}" class="rounded-xl border border-slate-100 px-3 py-3 text-sm font-medium text-slate-700 hover:border-violet-200 hover:bg-violet-50">Conversion analytics <span class="float-right text-slate-400">→</span></a>
+          <a href="{{ url_for('admin.unit_economics') }}" class="rounded-xl border border-slate-100 px-3 py-3 text-sm font-medium text-slate-700 hover:border-violet-200 hover:bg-violet-50">Unit economics <span class="float-right text-slate-400">→</span></a>
+          <a href="{{ url_for('admin.nudges') }}" class="rounded-xl border border-slate-100 px-3 py-3 text-sm font-medium text-slate-700 hover:border-violet-200 hover:bg-violet-50">Pro-upgrade nudges <span class="float-right text-slate-400">→</span></a>
+        </div>
+      </article>
+
+      <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-4 flex items-center justify-between"><div><h3 class="font-semibold text-slate-900">Content & communication</h3><p class="text-xs text-slate-500">Templates and customer announcements</p></div><span class="rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">Content</span></div>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <a href="{{ url_for('admin.templates') }}" class="rounded-xl border border-slate-100 px-3 py-3 text-sm font-medium text-slate-700 hover:border-amber-200 hover:bg-amber-50">CV templates <span class="float-right text-slate-400">→</span></a>
+          <a href="{{ url_for('admin.broadcast') }}" class="rounded-xl border border-slate-100 px-3 py-3 text-sm font-medium text-slate-700 hover:border-amber-200 hover:bg-amber-50">Broadcast email <span class="float-right text-slate-400">→</span></a>
+        </div>
+      </article>
+
+      <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm xl:col-span-2">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h3 class="font-semibold text-slate-900">Job Intelligence Network</h3><p class="text-xs text-slate-500">Manage all recruitment feeds, APIs and employer career-page sources.</p></div><a href="{{ url_for('admin.job_sources') }}" class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700">Manage job sources <span class="ml-2">→</span></a></div>
+      </article>
+    </div>
   </section>
 </div>
 {% endblock %}
