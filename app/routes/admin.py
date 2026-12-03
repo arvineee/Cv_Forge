@@ -47,6 +47,14 @@ def index():
     from app.services.nudge_service import get_nudge_candidates
     nudge_due_count = len(get_nudge_candidates())
     pending_claims = ManualPaymentClaim.query.filter_by(status="pending").count()
+    job_sources_total = JobFeedSource.query.count()
+    job_sources_active = JobFeedSource.query.filter_by(is_active=True).count()
+    job_sources_healthy = JobFeedSource.query.filter_by(is_active=True, last_status="ok").count()
+    live_jobs = JobOpportunity.query.filter_by(is_active=True).count()
+    job_sources_attention = JobFeedSource.query.filter(
+        JobFeedSource.is_active.is_(True),
+        JobFeedSource.last_status.in_(("error", "blocked"))
+    ).count()
 
     return render_template("admin/index.html",
                            total_users=total_users,
@@ -55,7 +63,12 @@ def index():
                            total_revenue=total_revenue,
                            daily_ai_usage=daily_ai_usage,
                            nudge_due_count=nudge_due_count,
-                           pending_claims=pending_claims)
+                           pending_claims=pending_claims,
+                           job_sources_total=job_sources_total,
+                           job_sources_active=job_sources_active,
+                           job_sources_healthy=job_sources_healthy,
+                           job_sources_attention=job_sources_attention,
+                           live_jobs=live_jobs)
 
 
 # ── Users ─────────────────────────────────────────────────────────
@@ -1160,6 +1173,49 @@ def job_sources():
 
     if request.method == "POST":
         action = (request.form.get("action") or "").strip()
+        if action == "bulk_add":
+            # One source per line: name | type(rss/json/html) | URL | country | profession
+            lines = (request.form.get("bulk_sources") or "").splitlines()[:100]
+            added = skipped = 0
+            from urllib.parse import urlparse
+            for line in lines:
+                if not line.strip() or line.lstrip().startswith("#"):
+                    continue
+                parts = [part.strip() for part in line.split("|")]
+                if len(parts) < 3:
+                    skipped += 1
+                    continue
+                name, source_type, raw_url = parts[:3]
+                country = parts[3] if len(parts) > 3 and parts[3] else "Kenya"
+                profession = parts[4] if len(parts) > 4 and parts[4] else None
+                if source_type.lower() not in ("rss", "json", "html"):
+                    skipped += 1
+                    continue
+                try:
+                    feed_url = normalize_feed_url(raw_url)
+                except ValueError:
+                    skipped += 1
+                    continue
+                if JobFeedSource.query.filter_by(url=feed_url).first():
+                    skipped += 1
+                    continue
+                # Bulk operations only validate URL syntax here; the scheduled
+                # importer performs DNS/public-host and content validation safely.
+                host = (urlparse(feed_url).hostname or "").lower()
+                allowed = {x.strip().lower() for x in (current_app.config.get("JOB_FEED_ALLOWED_DOMAINS") or "").split(",") if x.strip()}
+                if host:
+                    allowed.add(host)
+                    current_app.config["JOB_FEED_ALLOWED_DOMAINS"] = ",".join(sorted(allowed))
+                db.session.add(JobFeedSource(
+                    name=(name or host)[:120], url=feed_url, country=country[:80],
+                    source_type=source_type.lower(), profession=(profession or "")[:80] or None,
+                    is_active=True, sync_interval_minutes=60, last_status="pending",
+                    last_message="Queued for first scheduled validation and import",
+                    last_entry_count=0))
+                added += 1
+            db.session.commit()
+            flash(f"Bulk import complete: {added} source(s) queued; {skipped} skipped. Use Sync all now to validate and import vacancies.", "success" if added else "warning")
+            return redirect(url_for("admin.job_sources"))
         if action == "add":
             raw_url = (request.form.get("url") or "").strip()
             try:
@@ -1171,7 +1227,10 @@ def job_sources():
             if existing:
                 flash("That feed URL is already registered.", "warning")
                 return redirect(url_for("admin.job_sources"))
-            check = check_feed(feed_url)
+            source_type = (request.form.get("source_type") or "rss").strip().lower()
+            if source_type not in ("rss", "json", "html"):
+                abort(400)
+            check = check_feed(feed_url, source_type)
             if not check.get("ok") and request.form.get("force") != "1":
                 flash("Feed test failed: " + str(check.get("message") or "Unknown feed error") + ". You can save it only if you have verified the URL.", "danger")
                 return redirect(url_for("admin.job_sources"))
@@ -1186,6 +1245,9 @@ def job_sources():
                 url=feed_url, country=(request.form.get("country") or "Kenya").strip()[:80] or "Kenya",
                 location=(request.form.get("location") or "").strip()[:180] or None,
                 employment_type=(request.form.get("employment_type") or "").strip()[:60] or None,
+                source_type=source_type,
+                profession=(request.form.get("profession") or "").strip()[:80] or None,
+                sync_interval_minutes=max(5, min(1440, request.form.get("sync_interval_minutes", 60, type=int))),
                 is_active=True,
                 last_status="ok" if check.get("ok") else "error",
                 last_message=(check.get("message") or "Feed saved; first sync pending")[:300],
@@ -1206,7 +1268,7 @@ def job_sources():
             if not source:
                 abort(404)
             if action == "test":
-                result = check_feed(source.url)
+                result = check_feed(source.url, getattr(source, "source_type", "rss") or "rss")
                 source.last_synced_at = utcnow()
                 source.last_status = "ok" if result.get("ok") else "error"
                 source.last_message = (result.get("message") or "Feed checked")[:300]
@@ -1224,7 +1286,7 @@ def job_sources():
                 flash("Job source removed. Previously imported vacancies have been deactivated.", "success")
             return redirect(url_for("admin.job_sources"))
         if action == "sync":
-            result = sync_job_feeds()
+            result = sync_job_feeds(force=True)
             flash(f"Sync complete: {result['created']} new, {result['updated']} updated, {result['errors']} feed errors.", "success" if not result["errors"] else "warning")
             return redirect(url_for("admin.job_sources"))
         if action == "import_env":

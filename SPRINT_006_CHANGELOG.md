@@ -60,3 +60,13 @@ Improve acquisition attribution, signup-cohort conversion, repeat usage and exis
 - Revenue is gross, not net of fees/refunds/chargebacks or variable product costs.
 - Repeat-active is a directional multi-day usage metric, not formal day-7/day-30 cohort retention.
 - SMTP handoff is not confirmed inbox delivery.
+
+
+## Job Intelligence Network and admin workspace refresh
+
+- Added multi-format job sources: RSS/Atom XML, JSON job feeds and employer career pages publishing Schema.org JobPosting JSON-LD.
+- Added bulk source registration (up to 100 per operation), profession tags and configurable sync intervals.
+- Added per-source scheduled due checks and force-sync from the admin source manager.
+- Kept existing job normalization, profession taxonomy, deduplication and job alerts.
+- Refreshed the admin overview with clearer metric hierarchy and a dedicated job-network health panel.
+- Refreshed job-source management layout and added SQLite/PostgreSQL migration 006 for existing databases.

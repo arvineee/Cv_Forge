@@ -179,15 +179,145 @@ def _fetch_feed(url):
     return entries
 
 
-def check_feed(url):
+
+
+def _json_value(node, *keys):
+    for key in keys:
+        value = node.get(key) if isinstance(node, dict) else None
+        if value not in (None, ""):
+            if isinstance(value, dict):
+                if value.get("name") or value.get("url"):
+                    return value.get("name") or value.get("url") or ""
+                address = value.get("address") if isinstance(value.get("address"), dict) else value
+                parts = [address.get(k) for k in ("streetAddress", "addressLocality", "addressRegion", "postalCode", "addressCountry") if address.get(k)]
+                return ", ".join(str(part) for part in parts)
+            if isinstance(value, list):
+                return ", ".join(str(x.get("name", x)) if isinstance(x, dict) else str(x) for x in value)
+            return str(value)
+    return ""
+
+
+def _dict_to_entry(item):
+    """Convert common JSON job schemas into the XML-like shape used by the importer."""
+    entry = ET.Element("item")
+    mapping = {
+        "title": ("title", "name", "job_title"),
+        "link": ("url", "link", "apply_url", "application_url"),
+        "description": ("description", "summary", "content", "job_description"),
+        "author": ("company", "company_name", "employer", "hiringOrganization"),
+        "pubDate": ("published_at", "datePosted", "published", "created_at", "date"),
+        "expirationDate": ("validThrough", "expires_at", "deadline", "application_deadline"),
+        "employmentType": ("employmentType", "employment_type", "job_type"),
+        "location": ("location", "jobLocation", "city"),
+    }
+    for tag, keys in mapping.items():
+        value = _json_value(item, *keys)
+        if value:
+            child = ET.SubElement(entry, tag)
+            child.text = value
+    return entry
+
+
+def _json_job_items(data):
+    if isinstance(data, list):
+        return [x for x in data if isinstance(x, dict)]
+    if not isinstance(data, dict):
+        return []
+    for key in ("jobs", "data", "results", "items", "vacancies", "records"):
+        if isinstance(data.get(key), list):
+            return [x for x in data[key] if isinstance(x, dict)]
+    if data.get("title") or data.get("job_title") or data.get("name"):
+        return [data]
+    return []
+
+
+class _JobPostingHTMLParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.in_jsonld = False
+        self.parts = []
+        self.documents = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() == "script" and dict(attrs).get("type", "").lower() == "application/ld+json":
+            self.in_jsonld = True
+            self.parts = []
+
+    def handle_endtag(self, tag):
+        if tag.lower() == "script" and self.in_jsonld:
+            self.documents.append("".join(self.parts))
+            self.in_jsonld = False
+
+    def handle_data(self, data):
+        if self.in_jsonld:
+            self.parts.append(data)
+
+
+def _walk_job_postings(value):
+    if isinstance(value, list):
+        for item in value:
+            yield from _walk_job_postings(item)
+    elif isinstance(value, dict):
+        kind = value.get("@type", [])
+        kinds = [kind] if isinstance(kind, str) else kind
+        if "JobPosting" in kinds:
+            yield value
+        for key in ("@graph", "mainEntity", "itemListElement"):
+            if key in value:
+                yield from _walk_job_postings(value[key])
+
+
+def _fetch_source_entries(url, source_type="rss"):
+    """Fetch a source using its configured format; all requests retain SSRF protections."""
+    response = requests.get(url, timeout=(5, 15),
+        headers={"User-Agent": "CVForgeJobDiscovery/2.0 (+https://cvforge.site)", "Accept": "application/rss+xml, application/atom+xml, application/json, text/html;q=0.9, */*;q=0.8"},
+        allow_redirects=False, stream=True)
+    if response.status_code != 200:
+        raise ValueError(f"Source returned HTTP {response.status_code}")
+    chunks, total = [], 0
+    for chunk in response.iter_content(16384):
+        total += len(chunk)
+        if total > 2_000_000:
+            raise ValueError("Source exceeds 2 MB limit")
+        chunks.append(chunk)
+    raw = b"".join(chunks)
+    if source_type == "json":
+        try:
+            data = json.loads(raw.decode(getattr(response, "encoding", None) or "utf-8"))
+        except (ValueError, UnicodeDecodeError) as exc:
+            raise ValueError("The URL did not return valid JSON") from exc
+        entries = [_dict_to_entry(x) for x in _json_job_items(data)]
+    elif source_type == "html":
+        parser = _JobPostingHTMLParser()
+        parser.feed(raw.decode(getattr(response, "encoding", None) or "utf-8", errors="replace"))
+        entries = []
+        for document in parser.documents:
+            try:
+                data = json.loads(document)
+            except ValueError:
+                continue
+            entries.extend(_dict_to_entry(x) for x in _walk_job_postings(data))
+    else:
+        try:
+            root = ET.fromstring(raw)
+        except ET.ParseError as exc:
+            raise ValueError("The URL did not return valid RSS/Atom XML") from exc
+        entries = [node for node in root.iter() if node.tag.rsplit("}", 1)[-1].lower() in ("item", "entry")]
+    if not entries:
+        expected = "JobPosting structured data" if source_type == "html" else "job records" if source_type == "json" else "RSS/Atom entries"
+        raise ValueError(f"No {expected} were found at this URL")
+    return entries[:200]
+
+
+def check_feed(url, source_type="rss"):
     """Safe connectivity/feed-format check; never follows redirects."""
     try:
         normalized = normalize_feed_url(url)
         host = urlparse(normalized).hostname
         if not _allowed_feed_url(normalized, {host}):
             return {"ok": False, "message": "Host did not pass public HTTPS/DNS safety checks", "entries": 0}
-        entries = _fetch_feed(normalized)
-        return {"ok": True, "message": f"Valid RSS/Atom feed ({len(entries)} entries)", "entries": len(entries)}
+        entries = _fetch_source_entries(normalized, source_type)
+        return {"ok": True, "message": f"Valid {source_type.upper()} source ({len(entries)} jobs)", "entries": len(entries)}
     except Exception as exc:
         return {"ok": False, "message": str(exc)[:280], "entries": 0}
 
@@ -210,16 +340,16 @@ def _upsert_entries(feed, entries, result):
         canonical_link = _canonical_link(link)
         digest = hashlib.sha256((canonical_link or link).encode("utf-8")).hexdigest()
         item = JobOpportunity.query.filter_by(external_key=digest).first()
-        author = _tag_text(entry, ["name", "creator", "author"])
-        published = _parse_date(_tag_text(entry, ["published", "pubDate", "updated", "date"]))
-        expires_at = _parse_expiry(_tag_text(entry, ["expirationDate", "expires", "deadline", "closingDate", "closing_date"]))
+        author = _tag_text(entry, ["name", "creator", "author", "hiringOrganization", "company", "company_name"])
+        published = _parse_date(_tag_text(entry, ["published", "pubDate", "updated", "date", "datePosted"]))
+        expires_at = _parse_expiry(_tag_text(entry, ["expirationDate", "expires", "deadline", "closingDate", "closing_date", "validThrough"]))
         profession = classify_profession(title, description, str(feed.get("profession") or ""))
         values = dict(
             title=title[:255], company_name=author[:180] or "See original listing", description=description,
             url=link[:1000], source_name=source_name, source_url=feed_url[:1000],
             country=str(feed.get("country") or "International")[:80],
-            location=str(feed.get("location") or "")[:180] or None,
-            employment_type=str(feed.get("employment_type") or "")[:60] or None,
+            location=str(feed.get("location") or _tag_text(entry, ["location", "jobLocation"]) or "")[:180] or None,
+            employment_type=(str(feed.get("employment_type") or _tag_text(entry, ["employmentType", "employment_type"]) or "")[:60] or None),
             profession=profession, employment_level=classify_level(title, description),
             work_mode=classify_work_mode(title, description), expires_at=expires_at,
             published_at=published, is_active=(expires_at is None or expires_at.date() >= datetime.utcnow().date()),
@@ -252,11 +382,12 @@ def sync_one_source(source):
         result["skipped"] = 1
         return result
     feed = {"url": source.url, "name": source.name, "country": source.country,
-            "location": source.location, "employment_type": source.employment_type}
+            "location": source.location, "employment_type": source.employment_type,
+            "profession": getattr(source, "profession", None)}
     try:
         if not _allowed_feed_url(source.url, _allowed_domains()):
             raise ValueError("Feed URL failed HTTPS/public-host safety checks")
-        entries = _fetch_feed(source.url)
+        entries = _fetch_source_entries(source.url, getattr(source, "source_type", "rss") or "rss")
         result["fetched"] = len(entries)
         _upsert_entries(feed, entries, result)
         source.last_synced_at = datetime.utcnow()
@@ -299,12 +430,19 @@ def import_env_sources():
     return added
 
 
-def sync_job_feeds():
-    """Sync active admin-managed sources; legacy environment feeds remain supported."""
+def sync_job_feeds(force=False):
+    """Sync due active sources; force=True is used by an explicit admin sync action."""
     sources = JobFeedSource.query.filter_by(is_active=True).order_by(JobFeedSource.id).all()
-    result = {"feeds": len(sources), "fetched": 0, "created": 0, "updated": 0, "deactivated": 0, "skipped": 0, "errors": 0}
-    if sources:
-        for source in sources:
+    now = datetime.utcnow()
+    due_sources = []
+    for source in sources:
+        interval = max(5, min(1440, int(getattr(source, "sync_interval_minutes", 60) or 60)))
+        due_at = source.last_synced_at + __import__("datetime").timedelta(minutes=interval) if source.last_synced_at else None
+        if force or due_at is None or due_at <= now:
+            due_sources.append(source)
+    result = {"feeds": len(due_sources), "fetched": 0, "created": 0, "updated": 0, "deactivated": 0, "skipped": len(sources) - len(due_sources), "errors": 0}
+    if JobFeedSource.query.count():
+        for source in due_sources:
             one = sync_one_source(source)
             for key in ("fetched", "created", "updated", "deactivated", "skipped", "errors"):
                 result[key] += one.get(key, 0)

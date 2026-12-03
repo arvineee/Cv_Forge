@@ -732,6 +732,10 @@ class JobFeedSource(db.Model):
     country = db.Column(db.String(80), nullable=False, default="Kenya")
     location = db.Column(db.String(180), nullable=True)
     employment_type = db.Column(db.String(60), nullable=True)
+    # rss: RSS/Atom XML; json: structured JSON feed; html: career page with JobPosting JSON-LD.
+    source_type = db.Column(db.String(20), nullable=False, default="rss", server_default="rss")
+    profession = db.Column(db.String(80), nullable=True)
+    sync_interval_minutes = db.Column(db.Integer, nullable=False, default=60, server_default="60")
     is_active = db.Column(db.Boolean, nullable=False, default=True, index=True)
     last_synced_at = db.Column(db.DateTime, nullable=True)
     last_status = db.Column(db.String(20), nullable=True)

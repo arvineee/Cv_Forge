@@ -12,12 +12,13 @@
 {% endblock %}
 
 {% block content %}
-<div class="space-y-6 max-w-5xl">
+<div class="space-y-6 max-w-6xl">
 
-  <div class="grid sm:grid-cols-3 gap-4">
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
     <div class="tile"><p class="tile-label">Approved sources</p><p class="tile-value">{{ sources|selectattr('is_active')|list|length }}<span class="text-base font-semibold text-gray-400"> / {{ sources|length }}</span></p></div>
     <div class="tile"><p class="tile-label">Live vacancies</p><p class="tile-value">{{ live_count }}</p></div>
-    <div class="tile"><p class="tile-label">Auto-sync</p><p class="text-sm text-gray-600 mt-2">Runs on your server schedule (<code>flask sync-job-feeds</code>). “Sync all now” runs it on demand.</p></div>
+    <div class="tile"><p class="tile-label">Healthy sources</p><p class="tile-value">{{ sources|selectattr('last_status', 'equalto', 'ok')|list|length }}</p></div>
+    <div class="tile"><p class="tile-label">Collection methods</p><p class="text-sm font-semibold text-gray-800 mt-2">RSS · JSON · Career pages</p><p class="text-xs text-gray-500 mt-1">Scheduled by your server worker</p></div>
   </div>
 
   {% if env_pending %}
@@ -32,19 +33,27 @@
   {% endif %}
 
   <!-- Add -->
-  <section class="card card-pad" aria-labelledby="add-source">
-    <h2 id="add-source" class="font-bold text-gray-900">Add an approved job feed</h2>
-    <p class="text-sm text-gray-500 mt-1">Only add feeds you have permission to use. We test the URL before saving, and its website is approved automatically. Only secure <code>https://</code> addresses on public servers are fetched.</p>
+  <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="add-source">
+    <h2 id="add-source" class="text-lg font-bold tracking-tight text-slate-950">Add a recruitment source</h2>
+    <p class="text-sm text-slate-500 mt-1">Connect job boards, structured feeds and employer career pages. Career pages must publish Schema.org JobPosting structured data for reliable extraction. Only approved public HTTPS hosts are fetched.</p>
     <form method="POST" class="form-grid mt-5 grid sm:grid-cols-6 gap-4">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="add">
       <div class="sm:col-span-4">
-        <label for="url" class="block text-sm font-semibold text-gray-700 mb-1">Feed URL</label>
-        <input id="url" name="url" type="url" required maxlength="1000" placeholder="https://careers.example.org/jobs/rss.xml" inputmode="url" autocomplete="off">
+        <label for="url" class="block text-sm font-semibold text-gray-700 mb-1">Feed or career-page URL</label>
+        <input id="url" name="url" type="url" required maxlength="1000" placeholder="https://employer.example/careers" inputmode="url" autocomplete="off">
       </div>
       <div class="sm:col-span-2">
         <label for="name" class="block text-sm font-semibold text-gray-700 mb-1">Display name</label>
         <input id="name" name="name" maxlength="120" placeholder="Example Careers (optional)">
+      </div>
+      <div class="sm:col-span-2">
+        <label for="source_type" class="block text-sm font-semibold text-gray-700 mb-1">Collection method</label>
+        <select id="source_type" name="source_type"><option value="rss">RSS / Atom XML</option><option value="json">JSON feed / API endpoint</option><option value="html">Career page (JobPosting JSON-LD)</option></select>
+      </div>
+      <div class="sm:col-span-2">
+        <label for="profession" class="block text-sm font-semibold text-gray-700 mb-1">Primary profession <span class="font-normal text-gray-400">(optional)</span></label>
+        <input id="profession" name="profession" maxlength="80" placeholder="Healthcare, Engineering, Finance...">
       </div>
       <div class="sm:col-span-2">
         <label for="country" class="block text-sm font-semibold text-gray-700 mb-1">Country</label>
@@ -59,6 +68,10 @@
         <label for="employment_type" class="block text-sm font-semibold text-gray-700 mb-1">Type <span class="font-normal text-gray-400">(optional)</span></label>
         <select id="employment_type" name="employment_type"><option value="">Mixed / unspecified</option><option>Full-time</option><option>Part-time</option><option>Contract</option><option>Internship</option><option>Volunteer</option></select>
       </div>
+      <div class="sm:col-span-2">
+        <label for="sync_interval_minutes" class="block text-sm font-semibold text-gray-700 mb-1">Sync interval</label>
+        <select id="sync_interval_minutes" name="sync_interval_minutes"><option value="15">Every 15 minutes</option><option value="30">Every 30 minutes</option><option value="60" selected>Every hour</option><option value="180">Every 3 hours</option><option value="360">Every 6 hours</option><option value="720">Every 12 hours</option><option value="1440">Daily</option></select>
+      </div>
       <div class="sm:col-span-6 flex flex-wrap items-center gap-x-6 gap-y-3">
         <label class="inline-flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" name="sync_now" value="1" checked> Import listings straight away</label>
         <label class="inline-flex items-center gap-2 text-sm text-gray-500"><input type="checkbox" name="force" value="1"> Save even if the test fails</label>
@@ -67,8 +80,17 @@
     </form>
   </section>
 
+  <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="bulk-sources">
+    <div class="mb-3"><h2 id="bulk-sources" class="font-bold text-slate-950">Bulk import source directory</h2><p class="mt-1 text-sm text-slate-500">Add up to 100 sources in one operation. Each line uses: name | type | URL | country | profession. URLs are syntax-checked on import; DNS, host safety and feed contents are validated during the first sync.</p></div>
+    <form method="POST" class="space-y-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="bulk_add">
+      <textarea name="bulk_sources" rows="5" class="w-full rounded-xl border border-slate-300 p-3 font-mono text-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" placeholder="MyJobMag | rss | https://example.org/jobs.xml | Kenya | All professions&#10;Employer API | json | https://example.org/api/jobs | Kenya | Healthcare&#10;Hospital Careers | html | https://hospital.example/careers | Kenya | Healthcare"></textarea>
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><p class="text-xs text-slate-500">Types: rss, json, html. HTML sources need Schema.org JobPosting JSON-LD.</p><button class="btn btn-primary">Validate and import sources</button></div>
+    </form>
+  </section>
+
   <!-- List -->
-  <section class="card overflow-hidden" aria-labelledby="source-list">
+  <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="source-list">
     <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
       <h2 id="source-list" class="font-bold text-gray-900">Your sources</h2>
     </div>
@@ -82,6 +104,7 @@
           <td class="min-w-[220px]">
             <p class="font-semibold text-gray-900">{{ s.name }}</p>
             <p class="text-xs text-gray-500 break-all">{{ s.url }}</p>
+            <span class="mt-1 inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-slate-600">{{ (s.source_type or 'rss')|upper }}</span>{% if s.profession %}<span class="ml-1 text-xs text-slate-500">{{ s.profession }}</span>{% endif %}
             <p class="text-xs text-gray-400 mt-1">{{ s.country }}{% if s.location %} · {{ s.location }}{% endif %}{% if s.employment_type %} · {{ s.employment_type }}{% endif %}</p>
           </td>
           <td>
