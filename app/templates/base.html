@@ -15,7 +15,7 @@
   <link rel="canonical" href="{{ page_canonical|trim }}"/>
   <link rel="alternate" hreflang="en" href="{{ page_canonical|trim }}"/>
   <link rel="alternate" hreflang="x-default" href="{{ page_canonical|trim }}"/>
-  <meta name="theme-color" content="#1e40af"/>
+  <meta name="theme-color" content="#082c4e"/>
   <meta name="google-site-verification" content="PTBfBlpvOOpZEUnjCPpjUN4pGJ6JABkbeH8BmkXlAno" />
 
   <!-- Favicon -->
@@ -68,15 +68,19 @@
   </script>
   {% block structured_data %}{% endblock %}
 
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="preconnect" href="https://unpkg.com" crossorigin>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/tw.css') }}?v=1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tw.css') }}?v=2">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=2">
   <script defer src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js"></script>
   <script defer src="https://unpkg.com/htmx.org@1.9.12"></script>
   <style>
     [x-cloak]{display:none!important}
-    .gradient-brand{background:linear-gradient(135deg,#1e40af 0%,#3b82f6 100%)}
-    .card-hover{transition:all .2s ease;border:1px solid #e5e7eb}
-    .card-hover:hover{box-shadow:0 8px 30px rgba(37,99,235,.12);border-color:#bfdbfe;transform:translateY(-2px)}
+    .gradient-brand{background:linear-gradient(135deg,#082c4e 0%,#1d6fb8 72%,#f08a00 160%)}
+    .card-hover{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;border:1px solid var(--line,#dce4ec)}
+    .card-hover:hover{box-shadow:0 14px 32px rgba(8,44,78,.10);border-color:#bcd3ea;transform:translateY(-2px)}
   </style>
   {% block extra_head %}{% endblock %}
 </head>

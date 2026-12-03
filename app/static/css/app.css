@@ -492,3 +492,68 @@ a.tile:hover { box-shadow: var(--shadow); border-color: #bcd3ea; transform: tran
     .cr-balance { padding: 22px; }
     .cr-mark { display: none; }
   }
+
+
+/* ==========================================================================
+   CVForge product polish — shared public, workspace and admin experience
+   ========================================================================== */
+:root {
+  color-scheme: light;
+  --surface: #ffffff;
+  --surface-soft: #f6f8fb;
+  --nav-border: rgba(255,255,255,.09);
+}
+body { background: #f6f8fb; }
+button, input, select, textarea { font-family: var(--font-body); }
+button, a { -webkit-tap-highlight-color: transparent; }
+img { max-width: 100%; }
+
+/* Consistent selection, surfaces and data-heavy UI */
+::selection { background: #dcecf9; color: var(--navy-950); }
+:where(table) { width: 100%; border-collapse: separate; border-spacing: 0; }
+:where(th) { color: var(--ink-2); font-size: .72rem; font-weight: 700; letter-spacing: .055em; text-transform: uppercase; }
+:where(td, th) { padding: .85rem 1rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+:where(tbody tr:last-child td) { border-bottom: 0; }
+:where(tbody tr:hover) { background: #f8fafc; }
+
+/* Workspace sidebar: refined navy surface with restrained active state */
+body .workspace-sidebar { background: linear-gradient(180deg, #082c4e 0%, #061f38 100%); border-right: 1px solid rgba(255,255,255,.08); box-shadow: 8px 0 30px rgba(6,31,56,.06); }
+body .workspace-sidebar nav a { border: 1px solid transparent; transition: background .18s ease, color .18s ease, border-color .18s ease; }
+body .workspace-sidebar nav a:hover { background: rgba(255,255,255,.075); color: #fff; }
+body .workspace-sidebar nav a.bg-blue-600 { background: linear-gradient(100deg, rgba(29,111,184,.38), rgba(29,111,184,.16)); color: #fff; border-color: rgba(159,195,230,.2); box-shadow: inset 3px 0 0 var(--orange-500); }
+body .workspace-sidebar .border-t { border-color: rgba(255,255,255,.10); }
+body .workspace-sidebar img { object-fit: contain; }
+
+/* Workspace canvas and mobile navigation */
+body main { background: #f6f8fb; }
+body main > div:first-child h1 { letter-spacing: -.035em; }
+body header.lg\:hidden { box-shadow: 0 1px 0 rgba(8,44,78,.04), 0 6px 20px rgba(8,44,78,.035); }
+body nav[aria-label="Primary"] { box-shadow: 0 -8px 24px rgba(8,44,78,.055); border-color: #e7edf3; }
+body nav[aria-label="Primary"] a, body nav[aria-label="Primary"] button { transition: color .15s ease, background .15s ease; }
+
+/* Reusable professional surface and form helpers */
+.surface, .panel, .sheet { background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.surface-elevated { box-shadow: var(--shadow); }
+.eyebrow { color: var(--blue-700); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.muted { color: var(--ink-2); }
+:where(input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=file]), select, textarea) { max-width: 100%; }
+:where(button, input[type=submit], input[type=button]) { transition: filter .15s ease, transform .15s ease, box-shadow .15s ease; }
+:where(button:not(:disabled), input[type=submit]:not(:disabled)):active { transform: translateY(1px); }
+
+/* Responsive tables and long content */
+.table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.table-wrap table { min-width: 640px; }
+.prose-content { max-width: 75ch; line-height: 1.75; color: var(--ink-2); }
+.prose-content h2, .prose-content h3 { color: var(--navy-800); margin: 1.6em 0 .55em; }
+.prose-content p + p { margin-top: .9em; }
+
+/* Accessibility and reduced-motion support */
+:focus-visible { scroll-margin-block: 5rem; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+@media (max-width: 640px) {
+  body main { overflow-x: hidden; }
+  .sheet, .panel, .surface { border-radius: 15px; }
+  :where(td, th) { padding: .7rem .75rem; }
+}
