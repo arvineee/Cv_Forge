@@ -1,59 +1,113 @@
 {% extends "base_dashboard.html" %}
 {% block title %}Find Jobs | CVForge{% endblock %}
-{% block page_title %}Find opportunities{% endblock %}
-{% block page_subtitle %}Explore vacancies from configured employment sources and organise your next application.{% endblock %}
+{% block page_title %}Find your next opportunity{% endblock %}
+{% block page_subtitle %}Explore opportunities, compare them with your CV and keep promising roles organised.{% endblock %}
 {% block content %}
 <div class="max-w-7xl mx-auto space-y-6">
-  <section class="rounded-2xl bg-slate-900 text-white p-6 sm:p-8">
-    <p class="text-xs font-bold uppercase tracking-widest text-blue-300">CVForge Job Discovery</p>
-    <h1 class="text-2xl sm:text-3xl font-bold mt-2">Find your next opportunity.</h1>
-    <p class="text-sm text-slate-300 mt-2 max-w-2xl">Search vacancies from configured employment sources, or select a saved CV to see which opportunities align with your experience and skills.</p>
-    <form method="GET" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-6">
-      <input name="q" value="{{ term }}" maxlength="100" placeholder="Job title, skill or employer" aria-label="Search jobs" class="rounded-xl text-gray-900 border-0 sm:col-span-2">
-      <select name="profession" aria-label="Profession" class="rounded-xl text-gray-900 border-0"><option value="">All professions</option>{% for item in professions %}<option value="{{ item }}" {% if profession == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select>
-      <select name="country" aria-label="Country" class="rounded-xl text-gray-900 border-0"><option value="">All countries</option>{% for item in countries %}<option value="{{ item }}" {% if country == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select>
-      <input name="location" value="{{ location }}" maxlength="100" placeholder="County, town or location" aria-label="Location" class="rounded-xl text-gray-900 border-0">
-      <select name="level" aria-label="Experience level" class="rounded-xl text-gray-900 border-0"><option value="">Any experience level</option>{% for item in levels %}<option value="{{ item }}" {% if level == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select>
-      <select name="work_mode" aria-label="Work arrangement" class="rounded-xl text-gray-900 border-0"><option value="">Any work arrangement</option>{% for item in ["Remote", "Hybrid", "On-site", "Not specified"] %}<option value="{{ item }}" {% if work_mode == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select>
-      <select name="employment_type" aria-label="Employment type" class="rounded-xl text-gray-900 border-0"><option value="">Any employment type</option>{% for item in ["Full-time", "Part-time", "Contract", "Internship", "Temporary", "Volunteer", "Freelance"] %}<option value="{{ item }}" {% if employment_type == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select>
-      <select name="resume_id" aria-label="CV for matching" class="rounded-xl text-gray-900 border-0"><option value="">Choose a CV for matching (optional)</option>{% for cv in resumes %}<option value="{{ cv.id }}" {% if selected_resume_id == cv.id %}selected{% endif %}>{{ cv.title }}</option>{% endfor %}</select>
-      <select name="sort" aria-label="Sort results" class="rounded-xl text-gray-900 border-0"><option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest first</option><option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest first</option><option value="relevance" {% if sort == 'relevance' %}selected{% endif %}>Best CV match first</option></select>
-      <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap gap-2 items-center">
-        <button class="px-5 py-2.5 rounded-xl bg-blue-600 text-white font-semibold">Search vacancies</button>
-        <a href="{{ url_for('dashboard.job_discovery') }}" class="px-4 py-2.5 rounded-xl bg-white/10 text-white text-sm font-semibold">Clear filters</a>
+  <section class="relative overflow-hidden rounded-3xl bg-slate-950 text-white shadow-sm">
+    <div class="absolute -right-16 -top-24 h-72 w-72 rounded-full bg-blue-500/20 blur-3xl"></div>
+    <div class="absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-indigo-500/20 blur-3xl"></div>
+    <div class="relative p-6 sm:p-8 lg:p-9">
+      <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[.16em] text-blue-200">
+        <span class="rounded-full border border-blue-300/30 bg-blue-400/10 px-3 py-1">CVForge Career Network</span>
+        <span class="text-slate-400 normal-case tracking-normal">Discover · Match · Apply</span>
       </div>
-    </form>
-    <div class="mt-5">
-      <p class="text-xs uppercase tracking-wider text-slate-400 font-bold mb-2">Browse popular professions</p>
-      <div class="flex flex-wrap gap-2">
-        {% for item in ["Healthcare", "Education", "Information Technology", "Finance & Accounting", "Engineering", "NGO & Development", "Administration", "Sales & Marketing"] %}
-        <a href="{{ url_for('dashboard.job_discovery', profession=item) }}" class="rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs text-white hover:bg-white/20">{{ item }}</a>
-        {% endfor %}
+      <div class="mt-4 max-w-2xl">
+        <h2 class="text-3xl sm:text-4xl font-bold tracking-tight">A better way to find work.</h2>
+        <p class="mt-3 max-w-xl text-sm sm:text-base leading-relaxed text-slate-300">Search across configured employers and job sources. Narrow results by profession, location and work arrangement, then use your CV to assess relevance.</p>
       </div>
+      <form method="GET" class="mt-7 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-3 rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur-sm">
+        <label class="sm:col-span-2 xl:col-span-5">
+          <span class="mb-1.5 block text-xs font-semibold text-slate-300">Job title, skill or employer</span>
+          <input name="q" value="{{ term }}" maxlength="100" placeholder="e.g. Clinical Officer, Accountant, Python" aria-label="Search jobs" class="w-full rounded-xl border-0 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-400">
+        </label>
+        <label class="xl:col-span-3">
+          <span class="mb-1.5 block text-xs font-semibold text-slate-300">Profession</span>
+          <select name="profession" aria-label="Profession" class="w-full rounded-xl border-0 bg-white px-3 py-3 text-sm text-slate-900 focus:ring-2 focus:ring-blue-400"><option value="">All professions</option>{% for item in professions %}<option value="{{ item }}" {% if profession == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select>
+        </label>
+        <label class="xl:col-span-2">
+          <span class="mb-1.5 block text-xs font-semibold text-slate-300">Location</span>
+          <input name="location" value="{{ location }}" maxlength="100" placeholder="County or town" aria-label="Location" class="w-full rounded-xl border-0 bg-white px-3 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-400">
+        </label>
+        <div class="flex items-end xl:col-span-2">
+          <button class="w-full rounded-xl bg-blue-500 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-300">Search jobs <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="sm:col-span-2 xl:col-span-12 flex flex-wrap items-center gap-x-4 gap-y-2 px-1 pt-1">
+          <span class="text-xs font-semibold text-slate-400">Popular:</span>
+          {% for item in ["Healthcare", "Education", "Information Technology", "Finance & Accounting", "Engineering", "NGO & Development", "Administration", "Sales & Marketing"] %}
+          <a href="{{ url_for('dashboard.job_discovery', profession=item) }}" class="text-xs font-medium text-blue-200 underline-offset-4 hover:text-white hover:underline">{{ item }}</a>
+          {% endfor %}
+        </div>
+      </form>
     </div>
   </section>
-  <div class="flex items-center justify-between gap-3"><h2 class="font-bold text-lg text-gray-900">Available listings</h2><span class="text-sm text-gray-500">{{ jobs|length }} result{{ '' if jobs|length == 1 else 's' }} shown</span></div>
-  <div class="grid md:grid-cols-2 gap-4">
-    {% for job in jobs %}
-    <article class="bg-white border border-gray-200 rounded-2xl p-5 flex flex-col gap-3">
-      <div class="flex items-start justify-between gap-3"><div class="min-w-0"><div class="flex flex-wrap gap-2 items-center"><span class="text-xs font-semibold text-blue-600">{{ job.source_name }} · {{ job.country }}</span><span class="text-xs rounded-full bg-blue-50 text-blue-700 px-2 py-1">{{ job.profession or 'Other' }}</span>{% if job.employment_level and job.employment_level != 'Not specified' %}<span class="text-xs rounded-full bg-gray-100 text-gray-700 px-2 py-1">{{ job.employment_level }}</span>{% endif %}{% if job.work_mode and job.work_mode != 'Not specified' %}<span class="text-xs rounded-full bg-gray-100 text-gray-700 px-2 py-1">{{ job.work_mode }}</span>{% endif %}</div><h3 class="font-bold text-lg text-gray-900 mt-1">{{ job.title }}</h3><p class="text-sm text-gray-600">{{ job.company_name }}{% if job.location %} · {{ job.location }}{% endif %}{% if job.employment_type %} · {{ job.employment_type }}{% endif %}</p></div>{% if job.published_at %}<span class="text-xs text-gray-400 whitespace-nowrap">{{ job.published_at.strftime('%d %b %Y') }}</span>{% endif %}</div>
-      <p class="text-sm text-gray-600 leading-relaxed">{{ job.description|truncate(330) }}</p>
-      {% if job_scores.get(job.id) %}
-      <div class="rounded-xl bg-indigo-50 border border-indigo-100 p-3">
-        <div class="flex items-center justify-between gap-3"><div><p class="text-xs font-semibold uppercase tracking-wide text-indigo-700">CV relevance estimate</p><p class="text-sm font-semibold text-indigo-950">{{ job_scores[job.id].label }}</p></div><span class="text-2xl font-bold text-indigo-800">{{ job_scores[job.id].score }}<span class="text-sm">/100</span></span></div>
-        <ul class="mt-2 text-xs text-indigo-900 space-y-1">{% for reason in job_scores[job.id].reasons %}<li>• {{ reason }}</li>{% endfor %}</ul>
+
+  <div class="grid lg:grid-cols-12 gap-6 items-start">
+    <aside class="lg:col-span-3">
+      <form method="GET" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-6">
+        <div class="flex items-center justify-between">
+          <div><h2 class="font-bold text-slate-900">Refine results</h2><p class="mt-1 text-xs text-slate-500">Make your search more specific</p></div>
+          <a href="{{ url_for('dashboard.job_discovery') }}" class="text-xs font-semibold text-blue-600 hover:text-blue-700">Reset</a>
+        </div>
+        <input type="hidden" name="q" value="{{ term }}">
+        <div class="mt-5 space-y-4">
+          <label class="block"><span class="mb-1.5 block text-xs font-semibold text-slate-700">Profession</span><select name="profession" class="w-full rounded-xl border-slate-200 text-sm focus:border-blue-500 focus:ring-blue-500"><option value="">All professions</option>{% for item in professions %}<option value="{{ item }}" {% if profession == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+          <label class="block"><span class="mb-1.5 block text-xs font-semibold text-slate-700">Country</span><select name="country" class="w-full rounded-xl border-slate-200 text-sm focus:border-blue-500 focus:ring-blue-500"><option value="">All countries</option>{% for item in countries %}<option value="{{ item }}" {% if country == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+          <label class="block"><span class="mb-1.5 block text-xs font-semibold text-slate-700">Experience level</span><select name="level" class="w-full rounded-xl border-slate-200 text-sm focus:border-blue-500 focus:ring-blue-500"><option value="">Any experience level</option>{% for item in levels %}<option value="{{ item }}" {% if level == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+          <label class="block"><span class="mb-1.5 block text-xs font-semibold text-slate-700">Work arrangement</span><select name="work_mode" class="w-full rounded-xl border-slate-200 text-sm focus:border-blue-500 focus:ring-blue-500"><option value="">Any arrangement</option>{% for item in ["Remote", "Hybrid", "On-site", "Not specified"] %}<option value="{{ item }}" {% if work_mode == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+          <label class="block"><span class="mb-1.5 block text-xs font-semibold text-slate-700">Employment type</span><select name="employment_type" class="w-full rounded-xl border-slate-200 text-sm focus:border-blue-500 focus:ring-blue-500"><option value="">Any employment type</option>{% for item in ["Full-time", "Part-time", "Contract", "Internship", "Temporary", "Volunteer", "Freelance"] %}<option value="{{ item }}" {% if employment_type == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+          <label class="block"><span class="mb-1.5 block text-xs font-semibold text-slate-700">Match with a CV</span><select name="resume_id" class="w-full rounded-xl border-slate-200 text-sm focus:border-blue-500 focus:ring-blue-500"><option value="">No CV selected</option>{% for cv in resumes %}<option value="{{ cv.id }}" {% if selected_resume_id == cv.id %}selected{% endif %}>{{ cv.title }}</option>{% endfor %}</select></label>
+          <label class="block"><span class="mb-1.5 block text-xs font-semibold text-slate-700">Sort by</span><select name="sort" class="w-full rounded-xl border-slate-200 text-sm focus:border-blue-500 focus:ring-blue-500"><option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest first</option><option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest first</option><option value="relevance" {% if sort == 'relevance' %}selected{% endif %}>Best CV match</option></select></label>
+          <button class="w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-700">Apply filters</button>
+        </div>
+      </form>
+    </aside>
+
+    <section class="lg:col-span-9 min-w-0">
+      <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Your search</p><h2 class="mt-1 text-xl font-bold tracking-tight text-slate-900">Available opportunities</h2><p class="mt-1 text-sm text-slate-500">{{ jobs|length }} result{{ '' if jobs|length == 1 else 's' }} shown{% if profession %} for {{ profession }}{% endif %}{% if location %} in {{ location }}{% endif %}</p></div>
+        {% if selected_resume %}<span class="inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700">CV matching enabled · {{ selected_resume.title }}</span>{% endif %}
       </div>
-      {% endif %}
-      <div class="flex flex-wrap items-center gap-2 mt-auto pt-2">
-        <a href="{{ job.url }}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-lg border border-gray-300 text-sm font-semibold text-gray-700">View original listing ↗</a>
-        <form method="POST" action="{{ url_for('dashboard.save_discovered_job', job_id=job.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="px-3 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold">Save opportunity</button></form>
-        <a href="{{ url_for('dashboard.career_match', job_id=job.id) }}" class="px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 text-sm font-semibold">Match my CV</a>
+      <div class="space-y-4">
+        {% for job in jobs %}
+        <article class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md sm:p-6">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700">{{ job.profession or 'Other' }}</span>
+                {% if job.employment_level and job.employment_level != 'Not specified' %}<span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">{{ job.employment_level }}</span>{% endif %}
+                {% if job.work_mode and job.work_mode != 'Not specified' %}<span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">{{ job.work_mode }}</span>{% endif %}
+              </div>
+              <h3 class="mt-3 text-lg font-bold leading-snug text-slate-900 group-hover:text-blue-700">{{ job.title }}</h3>
+              <p class="mt-1 text-sm font-medium text-slate-600">{{ job.company_name or 'Employer not specified' }}</p>
+              <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate-500">
+                {% if job.location %}<span>⌖ {{ job.location }}{% if job.country %}, {{ job.country }}{% endif %}</span>{% elif job.country %}<span>⌖ {{ job.country }}</span>{% endif %}
+                {% if job.employment_type %}<span>▤ {{ job.employment_type }}</span>{% endif %}
+                {% if job.source_name %}<span>Source: {{ job.source_name }}</span>{% endif %}
+                {% if job.published_at %}<span>Posted {{ job.published_at.strftime('%d %b %Y') }}</span>{% endif %}
+              </div>
+            </div>
+            {% if job_scores.get(job.id) %}<div class="flex shrink-0 items-center gap-3 rounded-xl border border-indigo-100 bg-indigo-50 px-3 py-2 sm:flex-col sm:gap-0 sm:px-4 sm:py-3 sm:text-center"><span class="text-2xl font-bold leading-none text-indigo-700">{{ job_scores[job.id].score }}<span class="text-xs">/100</span></span><span class="mt-1 text-[10px] font-bold uppercase tracking-wide text-indigo-600">CV match</span></div>{% endif %}
+          </div>
+          <p class="mt-4 text-sm leading-relaxed text-slate-600">{{ job.description|truncate(360) }}</p>
+          {% if job_scores.get(job.id) %}<div class="mt-4 rounded-xl bg-indigo-50/70 p-3"><p class="text-xs font-bold text-indigo-800">{{ job_scores[job.id].label }}</p><ul class="mt-2 grid gap-1 text-xs text-indigo-900 sm:grid-cols-2">{% for reason in job_scores[job.id].reasons %}<li>• {{ reason }}</li>{% endfor %}</ul></div>{% endif %}
+          <div class="mt-5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+            <a href="{{ job.url }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-slate-900 px-4 text-xs font-bold text-white transition hover:bg-slate-700">View original listing <span class="ml-1" aria-hidden="true">↗</span></a>
+            <form method="POST" action="{{ url_for('dashboard.save_discovered_job', job_id=job.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 transition hover:border-blue-300 hover:text-blue-700">Save opportunity</button></form>
+            <a href="{{ url_for('dashboard.career_match', job_id=job.id) }}" class="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-indigo-50 px-4 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100">Match my CV</a>
+          </div>
+        </article>
+        {% else %}
+        <div class="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+          <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-2xl">⌕</div>
+          <h3 class="mt-4 text-lg font-bold text-slate-900">No matching vacancies yet</h3>
+          <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-500">Try removing a filter or broadening your search. New opportunities appear as connected job sources are synchronised.</p>
+          <a href="{{ url_for('dashboard.job_discovery') }}" class="mt-5 inline-flex min-h-[42px] items-center justify-center rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white hover:bg-blue-700">Clear all filters</a>
+        </div>
+        {% endfor %}
       </div>
-    </article>
-    {% else %}
-    <div class="md:col-span-2 text-center bg-white border border-dashed border-gray-300 rounded-2xl p-10"><h3 class="font-semibold text-gray-900">No vacancies found</h3><p class="text-sm text-gray-500 mt-2">Try a broader search, or check back after configured job sources have been synchronised.</p></div>
-    {% endfor %}
+      <p class="mt-5 rounded-xl bg-slate-50 p-4 text-xs leading-relaxed text-slate-500">CV relevance estimates compare information in your selected saved CV with vacancy text. They are guidance, not a hiring prediction, ATS score or guarantee of eligibility. Profession labels are automatically inferred and may be imperfect. Always confirm the closing date, eligibility and application process on the original source.</p>
+    </section>
   </div>
-  <p class="text-xs text-gray-400">CV relevance estimates compare information in your selected saved CV with vacancy text. They are explainable guidance, not an AI hiring prediction, ATS score or guarantee of eligibility. Profession labels are automatically inferred and may be imperfect. Confirm the closing date, eligibility and application process on the original source.</p>
 </div>
 {% endblock %}

@@ -571,6 +571,51 @@ def growth():
     )
 
 
+# ── Conversion analytics ──────────────────────────────────────────
+
+@admin_bp.route("/conversion")
+@login_required
+@admin_required
+def conversion():
+    """Signup-cohort conversion and acquisition analytics."""
+    from app.services.growth_analytics import build_growth_report
+
+    days = request.args.get("days", 30, type=int)
+    if days not in (7, 30, 90):
+        days = 30
+    report = build_growth_report(days)
+
+    metrics = list(report.get("funnel", []))
+    metrics.extend(report.get("funnel_rates", []))
+    metrics.append({
+        "label": "Registration → paid customer",
+        "rate": report.get("paid_conversion", 0),
+    })
+    return render_template(
+        "admin/conversion.html",
+        days=days,
+        metrics=metrics,
+        acquisition_sources=report.get("acquisition_sources", []),
+        acquisition_campaigns=report.get("acquisition_campaigns", []),
+    )
+
+
+# ── Unit economics ────────────────────────────────────────────────
+
+@admin_bp.route("/unit-economics")
+@login_required
+@admin_required
+def unit_economics():
+    """Read-only revenue and AI usage baseline."""
+    from app.services.unit_economics import build_unit_economics_report
+
+    days = request.args.get("days", 30, type=int)
+    if days not in (7, 30, 90):
+        days = 30
+    report = build_unit_economics_report(days)
+    return render_template("admin/unit_economics.html", **report)
+
+
 # ── Offers (time-limited discounts) ───────────────────────────────
 
 def _offer_form_values(form):
