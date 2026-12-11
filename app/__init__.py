@@ -51,6 +51,7 @@ def create_app(config_object=None):
     from app.routes.ats import ats_bp
     from app.routes.billing import billing_bp
     from app.routes.admin import admin_bp
+    import app.routes.survey_builder_admin
     from app.routes.webhooks import webhooks_bp
     from app.routes.templates_gallery import templates_gallery_bp
     from app.routes.api import api_bp
@@ -166,6 +167,8 @@ def create_app(config_object=None):
 
     # ── CLI commands ──────────────────────────────────────────────
     _register_cli(app)
+    from app.services.database_safety import register_database_safety_cli
+    register_database_safety_cli(app)
 
     return app
 

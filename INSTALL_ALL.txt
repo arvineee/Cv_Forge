@@ -1,0 +1,33 @@
+CVFORGE UPDATE: ADMIN SURVEY BUILDER + DATABASE SAFETY
+
+IMPORTANT: Make a full copy of your current project and database first. Extract this ZIP into the CVForge project root; merge folders, do not replace the whole project.
+
+1. Activate the same Python virtual environment used by Gunicorn.
+2. Install survey builder:
+   python install_survey_builder.py
+3. Install database safety:
+   python install_database_safety.py
+4. Syntax check:
+   python -m py_compile app/routes/survey_builder_admin.py app/services/database_safety.py app/__init__.py
+   (If the survey route file has a different name, inspect the installer output and use the actual installed module path.)
+5. Before migrations, create a backup:
+   flask --app run.py db-backup
+6. Run the survey builder migration only after reviewing it:
+   flask db migrate -m "add admin survey question builder"
+   flask db upgrade
+7. Test backup commands:
+   flask --app run.py db-backup-list
+8. Install scheduled backups every six hours:
+   bash scripts/install_backup_timer.sh
+9. Restart Gunicorn and test the admin survey page.
+
+Database safety notes:
+- SQLite backups are integrity-checked. PostgreSQL uses pg_dump.
+- SQLite restore creates a safety backup before replacing the current DB.
+- PostgreSQL restore is intentionally manual.
+- Missing SQLite database files cause backup to stop with an error; no blank database is silently created.
+- Backups are stored outside the repository at ../cvforge-backups and retained for 30 days by default.
+- Same-VPS backups are not enough for VPS loss. Copy backups off-server as a separate disaster-recovery measure.
+- Never delete the DB or run destructive migrations as a recovery shortcut.
+
+See docs/INSTALL_SURVEY_BUILDER.md and docs/DATABASE_SAFETY.md.

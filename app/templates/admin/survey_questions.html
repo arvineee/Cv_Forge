@@ -1,0 +1,43 @@
+{% extends "base_dashboard.html" %}
+{% block title %}Manage Survey Questions | CVForge Admin{% endblock %}
+{% block page_title %}Survey Question Builder{% endblock %}
+{% block page_subtitle %}Add, edit, reorder and publish questions on the public research survey.{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-5xl space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3"><p class="text-sm text-slate-600">{{ questions|length }} questions · {{ response_count }} responses</p><a href="{{ url_for('survey.job_seeker_survey') }}" target="_blank" class="rounded-xl border px-4 py-2.5 text-sm font-semibold">Preview public survey ↗</a></div>
+  <section class="rounded-2xl border border-blue-200 bg-blue-50 p-5"><h2 class="text-lg font-bold">Add a question</h2>
+    <form method="post" class="mt-4 grid gap-3 md:grid-cols-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="save">
+      <label class="text-sm font-semibold md:col-span-2">Question<textarea name="text" required maxlength="1000" rows="2" class="mt-1 w-full rounded-xl border p-3 font-normal"></textarea></label>
+      <label class="text-sm font-semibold">Section<input name="section" value="General" maxlength="120" class="mt-1 w-full rounded-xl border p-3 font-normal"></label>
+      <label class="text-sm font-semibold">Answer type<select name="question_type" class="mt-1 w-full rounded-xl border p-3 font-normal"><option value="text">Short text</option><option value="paragraph">Long text</option><option value="radio">Single choice</option><option value="checkbox">Multiple choice</option><option value="select">Dropdown</option><option value="rating">Rating (1–5)</option><option value="yesno">Yes / No</option></select></label>
+      <label class="text-sm font-semibold md:col-span-2">Options (one per line for choice questions)<textarea name="options" rows="3" class="mt-1 w-full rounded-xl border p-3 font-normal"></textarea></label>
+      <label class="flex items-center gap-2 text-sm md:col-span-2"><input type="checkbox" name="is_required" value="yes"> Require an answer</label>
+      <div class="md:col-span-2"><button class="rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white">Add question</button></div>
+    </form>
+  </section>
+  {% for q in questions %}
+  <article class="rounded-2xl border bg-white p-5 shadow-sm">
+    <div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs font-bold uppercase text-blue-700">{{ q.section }}</p><h3 class="mt-1 font-bold">{{ q.question_key }} · {{ q.text }}</h3><p class="mt-1 text-xs text-slate-500">{{ q.question_type }} · {{ 'Required' if q.is_required else 'Optional' }} · {{ 'Published' if q.is_active else 'Hidden' }}</p></div>
+      <div class="flex flex-wrap gap-1">
+        <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="question_id" value="{{ q.id }}"><button name="action" value="up" class="rounded-lg border px-3 py-2 text-xs">↑</button><button name="action" value="down" class="rounded-lg border px-3 py-2 text-xs">↓</button></form>
+        <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="question_id" value="{{ q.id }}"><button name="action" value="toggle" class="rounded-lg border px-3 py-2 text-xs">{{ 'Hide' if q.is_active else 'Publish' }}</button></form>
+        <form method="post" onsubmit="return confirm('Delete this question? Existing responses will be preserved.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="question_id" value="{{ q.id }}"><button name="action" value="delete" class="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700">Delete</button></form>
+      </div>
+    </div>
+    <details class="mt-4 border-t pt-3"><summary class="cursor-pointer text-sm font-semibold text-blue-700">Edit question</summary>
+      <form method="post" class="mt-3 grid gap-3 md:grid-cols-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="save"><input type="hidden" name="question_id" value="{{ q.id }}">
+        <label class="text-sm font-semibold md:col-span-2">Question<textarea name="text" required maxlength="1000" rows="2" class="mt-1 w-full rounded-xl border p-3 font-normal">{{ q.text }}</textarea></label>
+        <label class="text-sm font-semibold">Section<input name="section" value="{{ q.section }}" maxlength="120" class="mt-1 w-full rounded-xl border p-3 font-normal"></label>
+        <label class="text-sm font-semibold">Answer type<select name="question_type" class="mt-1 w-full rounded-xl border p-3 font-normal"><option value="text" {% if q.question_type=='text' %}selected{% endif %}>Short text</option><option value="paragraph" {% if q.question_type=='paragraph' %}selected{% endif %}>Long text</option><option value="radio" {% if q.question_type=='radio' %}selected{% endif %}>Single choice</option><option value="checkbox" {% if q.question_type=='checkbox' %}selected{% endif %}>Multiple choice</option><option value="select" {% if q.question_type=='select' %}selected{% endif %}>Dropdown</option><option value="rating" {% if q.question_type=='rating' %}selected{% endif %}>Rating (1–5)</option><option value="yesno" {% if q.question_type=='yesno' %}selected{% endif %}>Yes / No</option></select></label>
+        <label class="text-sm font-semibold md:col-span-2">Options<textarea name="options" rows="3" class="mt-1 w-full rounded-xl border p-3 font-normal">{{ (q.options or [])|join('\n') }}</textarea></label>
+        <label class="flex items-center gap-2 text-sm md:col-span-2"><input type="checkbox" name="is_required" value="yes" {% if q.is_required %}checked{% endif %}> Require an answer</label>
+        <div class="md:col-span-2"><button class="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white">Save changes</button></div>
+      </form>
+    </details>
+  </article>
+  {% else %}<p class="rounded-xl bg-white p-5 text-sm">No questions yet.</p>{% endfor %}
+  <a href="{{ url_for('admin.research_survey') }}" class="text-sm font-semibold text-blue-700">← Back to research survey</a>
+</div>
+{% endblock %}

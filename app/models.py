@@ -822,3 +822,18 @@ class JobAlertDelivery(db.Model):
     __table_args__ = (db.UniqueConstraint("preference_id", "job_opportunity_id", name="uq_job_alert_preference_job"),)
     preference = db.relationship("JobAlertPreference", backref=db.backref("deliveries", lazy="dynamic", cascade="all, delete-orphan"))
     job = db.relationship("JobOpportunity")
+
+
+class SurveyQuestion(db.Model):
+    __tablename__ = "survey_questions"
+    id = db.Column(db.Integer, primary_key=True)
+    question_key = db.Column(db.String(40), unique=True, nullable=False, index=True)
+    section = db.Column(db.String(120), nullable=False, default="General")
+    text = db.Column(db.String(1000), nullable=False)
+    question_type = db.Column(db.String(20), nullable=False, default="text")
+    options = db.Column(db.JSON, nullable=True)
+    is_required = db.Column(db.Boolean, nullable=False, default=False)
+    is_active = db.Column(db.Boolean, nullable=False, default=True, index=True)
+    sort_order = db.Column(db.Integer, nullable=False, default=0)
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at = db.Column(db.DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)

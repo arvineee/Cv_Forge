@@ -2,7 +2,7 @@
 import re
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app, abort
 from flask_login import current_user
-from app.models import db, SurveyResponse, utcnow
+from app.models import db, SurveyResponse, SurveyQuestion, utcnow
 
 survey_bp = Blueprint("survey", __name__)
 
@@ -41,15 +41,30 @@ QUESTIONS = [
     {"id":"q20","number":20,"section":"Optional follow-up","text":"If yes, please provide your email address or WhatsApp number.","type":"text","required":False},
 ]
 
+
+
+def get_survey_questions():
+    try:
+        rows=SurveyQuestion.query.filter_by(is_active=True).order_by(
+            SurveyQuestion.sort_order.asc(),SurveyQuestion.id.asc()).all()
+        if rows:
+            return [{"id":r.question_key,"number":n,"section":r.section,"text":r.text,
+                     "type":("radio" if r.question_type=="yesno" else r.question_type),"required":r.is_required,"options":list(r.options or [])}
+                    for n,r in enumerate(rows,1)]
+    except Exception:
+        current_app.logger.exception("Could not load managed survey questions")
+    return QUESTIONS
+
 @survey_bp.route("/research/job-seeker-survey", methods=["GET", "POST"])
 def job_seeker_survey():
+    questions = get_survey_questions()
     if request.method == "POST":
         # Honeypot field: real users never see or fill this.
         if request.form.get("website", "").strip():
             abort(400)
         if request.form.get("research_consent") != "yes":
             flash("Please confirm the research consent notice before submitting.", "error")
-            return render_template("survey/job_seeker.html", questions=QUESTIONS,
+            return render_template("survey/job_seeker.html", questions=questions,
                                    answers=request.form, marketing_opt_in=False), 400
         if session.get("cvforge_survey_submitted"):
             flash("A response has already been submitted from this browser. Thank you.", "info")
@@ -61,7 +76,7 @@ def job_seeker_survey():
 
         answers = {}
         errors = []
-        for q in QUESTIONS:
+        for q in questions:
             if q["type"] == "checkbox":
                 value = request.form.getlist(q["id"])
             else:
@@ -86,7 +101,7 @@ def job_seeker_survey():
                 errors.append(20)
         if errors:
             flash("Please complete the required questions and check your answers.", "error")
-            return render_template("survey/job_seeker.html", questions=QUESTIONS,
+            return render_template("survey/job_seeker.html", questions=questions,
                                    answers=request.form, marketing_opt_in=False), 400
 
         marketing_opt_in = request.form.get("marketing_opt_in") == "yes"
@@ -117,7 +132,7 @@ def job_seeker_survey():
         already_submitted = True
     else:
         already_submitted = bool(session.get("cvforge_survey_submitted"))
-    return render_template("survey/job_seeker.html", questions=QUESTIONS,
+    return render_template("survey/job_seeker.html", questions=questions,
                            already_submitted=already_submitted, answers={},
                            marketing_opt_in=False)
 

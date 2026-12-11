@@ -88,6 +88,12 @@
             <option value="{{ option }}" {% if answers.get(q.id) == option %}selected{% endif %}>{{ option }}</option>
             {% endfor %}
           </select>
+        {% elif q.type == 'rating' %}
+          <div class="flex flex-wrap gap-4">
+            {% for score in [1, 2, 3, 4, 5] %}
+            <label class="flex items-center gap-2 text-sm"><input type="radio" name="{{ q.id }}" value="{{ score }}" {% if q.required %}required{% endif %}>{{ score }}</label>
+            {% endfor %}
+          </div>
         {% elif q.type == 'paragraph' %}
           <textarea name="{{ q.id }}" rows="4" maxlength="4000" {% if q.required %}required{% endif %}
                     class="w-full rounded-xl border border-slate-300 px-3 py-3 text-sm focus:border-blue-600 focus:outline-none"
