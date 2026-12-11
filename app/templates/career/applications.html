@@ -1,6 +1,7 @@
 {% extends "base_dashboard.html" %}
 {% block title %}Career Workspace | CVForge{% endblock %}
 {% block content %}
+<div class="cvf-career-refresh">
 <div class="max-w-7xl mx-auto space-y-6">
   <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
     <div><p class="text-sm font-semibold text-blue-600">YOUR JOB SEARCH</p><h1 class="text-2xl sm:text-3xl font-bold text-gray-900">Career workspace</h1><p class="text-gray-500 mt-1">Keep opportunities, applications and interviews organised in one place.</p></div>
@@ -46,5 +47,6 @@
     </article>
     {% else %}<div class="text-center bg-white border border-dashed border-gray-300 rounded-2xl p-10"><div class="text-3xl mb-2">📋</div><h3 class="font-semibold text-gray-900">No opportunities here yet</h3><p class="text-sm text-gray-500 mt-1">Add a vacancy above to start organising your job search.</p></div>{% endfor %}
   </div>
+</div>
 </div>
 {% endblock %}

@@ -3,6 +3,7 @@
 {% block page_title %}Career intelligence{% endblock %}
 {% block page_subtitle %}A practical overview of your job search, CV alignment and next steps.{% endblock %}
 {% block content %}
+<div class="cvf-career-refresh">
 <div class="max-w-7xl mx-auto space-y-6">
   <section class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
     <div><p class="text-xs font-bold tracking-widest uppercase text-blue-600">Your career overview</p><h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">Make your next move count.</h1><p class="text-sm text-gray-500 mt-2">Recommendations and insights are based on information in your CV and your activity in CVForge.</p></div>
@@ -35,5 +36,6 @@
     {% else %}<div class="rounded-xl bg-gray-50 p-5 mt-4"><p class="text-sm text-gray-600">No recurring gaps found yet. Run an ATS check or compare your CV with a vacancy to start building this view.</p><a href="{{ url_for('dashboard.career_match') }}" class="inline-flex mt-3 text-sm font-semibold text-blue-600">Compare your CV with a job →</a></div>{% endif %}
   </section>
   <p class="text-xs text-gray-400">Match scores are heuristic relevance estimates based on text found in your CV and vacancy. They are not hiring probabilities, employer decisions or guaranteed ATS results. Always check the original listing for eligibility and closing dates.</p>
+</div>
 </div>
 {% endblock %}

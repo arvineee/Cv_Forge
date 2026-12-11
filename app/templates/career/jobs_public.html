@@ -4,6 +4,7 @@
 {% block robots %}{% if term or country or location %}noindex, follow{% else %}index, follow, max-image-preview:large{% endif %}{% endblock %}
 {% block canonical %}{{ site_url }}/career/jobs{% endblock %}
 {% block body %}
+<div class="cvf-career-refresh">
 {% include "_public_nav.html" %}
 
 {% set login_url = url_for('auth.login', next=next_url) %}
@@ -71,4 +72,5 @@
 </section>
 
 {% include "_public_footer.html" %}
+</div>
 {% endblock %}

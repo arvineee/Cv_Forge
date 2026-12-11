@@ -3,6 +3,7 @@
 {% block page_title %}CV-to-job match{% endblock %}
 {% block page_subtitle %}Understand how closely your CV aligns with a specific opportunity.{% endblock %}
 {% block content %}
+<div class="cvf-career-refresh">
 <div class="max-w-6xl mx-auto space-y-6">
   <section class="grid lg:grid-cols-5 gap-6">
     <div class="lg:col-span-3 bg-white border border-gray-200 rounded-2xl p-5 sm:p-6">
@@ -32,5 +33,6 @@
   </section>
   {% endif %}
   <section class="bg-white border border-gray-200 rounded-2xl p-5"><h2 class="font-bold text-gray-900 mb-3">Recent analyses</h2><div class="divide-y">{% for item in history %}<a href="{{ url_for('dashboard.career_match', result=item.id) }}" class="py-3 flex items-center justify-between gap-3 hover:bg-gray-50"><span class="min-w-0"><span class="block font-medium text-sm text-gray-800 truncate">{{ item.job_title or 'Job opportunity' }}{% if item.company_name %} · {{ item.company_name }}{% endif %}</span><span class="block text-xs text-gray-500">{{ item.created_at.strftime('%d %b %Y') }}</span></span><span class="font-bold text-blue-700">{{ item.match_score or 0 }}%</span></a>{% else %}<p class="text-sm text-gray-500">Your completed job comparisons will appear here.</p>{% endfor %}</div></section>
+</div>
 </div>
 {% endblock %}

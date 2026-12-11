@@ -20,6 +20,7 @@
 </script>
 {% endblock %}
 {% block body %}
+<div class="cvf-career-refresh">
 <header class="bg-white border-b border-gray-200">
   <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
     <a href="{{ url_for('main.index') }}" class="font-extrabold text-xl tracking-tight text-slate-900">CVForge<span class="text-blue-600">.</span></a>
@@ -52,4 +53,5 @@
     <p class="text-xs text-gray-500 border-t border-gray-100 mt-7 pt-5">Vacancy information is provided by {{ job.source_name }}. Check the original publisher's website for the latest details, eligibility requirements, closing date and application instructions. CVForge cannot guarantee that this vacancy remains open.</p>
   </article>
 </main>
+</div>
 {% endblock %}
