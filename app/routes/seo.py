@@ -64,6 +64,7 @@ def _absolute(endpoint: str, **values) -> str:
 # canonical URL, so only /pricing is listed.
 PUBLIC_PAGES = [
     ("main.index", "weekly", "1.0"),
+    ("survey.job_seeker_survey", "monthly", "0.7"),
     ("main.pricing", "weekly", "0.9"),
     ("templates_gallery.index", "weekly", "0.8"),
     ("cv_examples.index", "weekly", "0.7"),
@@ -110,6 +111,7 @@ def robots():
         "Allow: /free-ats-checker",
         "Allow: /pricing",
         "Allow: /about",
+        "Allow: /research/job-seeker-survey",
         "",
         f"Sitemap: {_absolute('seo.sitemap')}",
     ]

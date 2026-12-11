@@ -11,12 +11,16 @@ Includes:
 """
 import re
 from datetime import timedelta
-from flask import Blueprint, render_template, request, flash, redirect, url_for, current_app, abort, jsonify
+import csv
+import io
+import threading
+from urllib.parse import quote
+from flask import Blueprint, render_template, request, flash, redirect, url_for, current_app, abort, jsonify, Response
 from flask_login import login_required, current_user
 from functools import wraps
 from app.models import (db, User, Payment, Subscription, ActivityLog, AIUsage, Template,
                         PricingPlan, Offer, OfferRedemption, Feedback,
-                        ManualPaymentClaim, BroadcastEmail, Notification, JobFeedSource, JobOpportunity, utcnow)
+                        ManualPaymentClaim, BroadcastEmail, Notification, JobFeedSource, JobOpportunity, SurveyResponse, UserSettings, utcnow)
 
 admin_bp = Blueprint("admin", __name__)
 
@@ -1203,6 +1207,214 @@ def broadcast():
                            recent=recent, states={b.id: _broadcast_state(b) for b in recent},
                            preview_subject=None, preview_body=None,
                            preview_count=None, subject="", body="", audience="all")
+
+
+
+# ── Job-seeker research survey ─────────────────────────────────────
+
+def _send_survey_invites(app_obj, broadcast_id, recipient_ids, survey_url, admin_id):
+    """Send a survey invitation only to active, verified newsletter subscribers."""
+    with app_obj.app_context():
+        sent = failed = 0
+        row = db.session.get(BroadcastEmail, broadcast_id)
+        try:
+            from flask_mail import Mail
+            from app.services.email_service import send_broadcast_email
+            body = (
+                "We're researching the real challenges people face when searching and applying for jobs. "
+                "Your experience can help us improve CV creation, job matching and career tools.\\n\\n"
+                "The survey takes about 3–5 minutes. Participation is voluntary and you do not need to "
+                "sign in to complete it.\\n\\n"
+                f"Take the survey: {survey_url}\\n\\n"
+                "Thank you,\\nCVForge Team\\n\\n"
+                "You are receiving this invitation because your CVForge account has email updates enabled. "
+                "You can change your email preferences in your account settings."
+            )
+            conn_cm = Mail(app_obj).connect()
+            conn = conn_cm.__enter__()
+            try:
+                for user_id in recipient_ids:
+                    user = db.session.get(User, user_id)
+                    try:
+                        still_opted_in = bool(user and user.settings and user.settings.email_newsletter)
+                        if still_opted_in and send_broadcast_email(
+                            user, "Help shape better career tools – CVForge research survey",
+                            body, conn=conn
+                        ):
+                            sent += 1
+                        else:
+                            failed += 1
+                    except Exception as exc:
+                        app_obj.logger.warning("Survey invitation failed for user %s: %s", user_id, exc)
+                        failed += 1
+                    if (sent + failed) % 25 == 0:
+                        row.recipient_count = sent
+                        row.failed_count = failed
+                        db.session.commit()
+            finally:
+                conn_cm.__exit__(None, None, None)
+        except Exception:
+            app_obj.logger.exception("Survey invitation campaign failed")
+            failed = max(failed, len(recipient_ids) - sent)
+        finally:
+            row.recipient_count = sent
+            row.failed_count = failed
+            db.session.add(ActivityLog(
+                user_id=admin_id, action="admin_survey_invites_sent",
+                resource_type="survey_invitation", resource_id=broadcast_id,
+                details={"sent": sent, "failed": failed, "targeted": len(recipient_ids)},
+            ))
+            db.session.commit()
+            db.session.remove()
+
+
+@admin_bp.route("/research-survey", methods=["GET", "POST"])
+@login_required
+@admin_required
+def research_survey():
+    from app.routes.survey import QUESTIONS
+    survey_url = url_for("survey.job_seeker_survey", _external=True)
+    whatsapp_survey_url = survey_url + "?source=whatsapp_group"
+    share_text = (
+        "CVForge is conducting a short job-seeker research survey. "
+        "Share your experience with CVs, job applications and career tools. "
+        "It takes about 3–5 minutes, and no account is required. "
+        f"Take part here: {whatsapp_survey_url}"
+    )
+    facebook_share_url = "https://www.facebook.com/sharer/sharer.php?u=" + quote(survey_url + "?source=facebook")
+    linkedin_share_url = "https://www.linkedin.com/sharing/share-offsite/?url=" + quote(survey_url + "?source=linkedin")
+
+    eligible_query = User.query.join(
+        UserSettings, UserSettings.user_id == User.id
+    ).filter(
+        User.is_active.is_(True),
+        User.is_verified.is_(True),
+        UserSettings.email_newsletter.is_(True),
+    )
+    eligible_count = eligible_query.count()
+
+    if request.method == "POST":
+        if request.form.get("confirm_send") != "yes":
+            flash("Please confirm that you want to send the survey invitation.", "warning")
+            return redirect(url_for("admin.research_survey"))
+        if not current_app.config.get("MAIL_USERNAME"):
+            flash("Email is not configured. Configure SMTP before sending invitations.", "error")
+            return redirect(url_for("admin.research_survey"))
+        if eligible_count == 0:
+            flash("There are no active, verified users with email updates enabled.", "warning")
+            return redirect(url_for("admin.research_survey"))
+
+        recipients = eligible_query.order_by(User.created_at.asc()).all()
+        recipient_ids = [u.id for u in recipients]
+        row = BroadcastEmail(
+            subject="Help shape better career tools – CVForge research survey",
+            body=share_text,
+            audience="survey_registered",
+            sent_by=current_user.id,
+            recipient_count=0,
+            failed_count=0,
+        )
+        db.session.add(row)
+        db.session.flush()
+        db.session.add(ActivityLog(
+            user_id=current_user.id,
+            action="admin_survey_invites_started",
+            resource_type="survey_invitation",
+            resource_id=row.id,
+            details={"targeted": len(recipient_ids)},
+        ))
+        db.session.commit()
+
+        app_obj = current_app._get_current_object()
+        threading.Thread(
+            target=_send_survey_invites,
+            args=(app_obj, row.id, recipient_ids, survey_url, current_user.id),
+            daemon=True,
+            name=f"survey-invites-{row.id}",
+        ).start()
+        flash(f"Survey invitation campaign started for {len(recipient_ids)} opted-in registered user(s).", "success")
+        return redirect(url_for("admin.research_survey"))
+
+    total_responses = SurveyResponse.query.count()
+    registered_responses = SurveyResponse.query.filter(SurveyResponse.user_id.isnot(None)).count()
+    anonymous_responses = total_responses - registered_responses
+    recent = SurveyResponse.query.order_by(SurveyResponse.created_at.desc()).limit(10).all()
+    campaigns = BroadcastEmail.query.filter(
+        BroadcastEmail.audience == "survey_registered"
+    ).order_by(BroadcastEmail.created_at.desc()).limit(5).all()
+
+    # Lightweight response analysis for the highest-value product questions.
+    from collections import Counter
+    response_rows = SurveyResponse.query.with_entities(SurveyResponse.answers).all()
+    def answer_counts(question_id):
+        counter = Counter()
+        for item in response_rows:
+            value = (item[0] or {}).get(question_id)
+            if isinstance(value, list):
+                counter.update(value)
+            elif value:
+                counter[value] += 1
+        return counter.most_common(8)
+
+    challenge_insights = answer_counts("q7")
+    feature_insights = answer_counts("q11")
+    pricing_insights = answer_counts("q16")
+    willingness_insights = answer_counts("q15")
+
+    return render_template(
+        "admin/research_survey.html",
+        survey_url=survey_url,
+        share_text=share_text,
+        whatsapp_url="https://wa.me/?text=" + quote(share_text),
+        facebook_share_url=facebook_share_url,
+        linkedin_share_url=linkedin_share_url,
+        eligible_count=eligible_count,
+        total_responses=total_responses,
+        registered_responses=registered_responses,
+        anonymous_responses=anonymous_responses,
+        recent=recent,
+        campaigns=campaigns,
+        questions=QUESTIONS,
+        challenge_insights=challenge_insights,
+        feature_insights=feature_insights,
+        pricing_insights=pricing_insights,
+        willingness_insights=willingness_insights,
+    )
+
+
+@admin_bp.route("/research-survey/export")
+@login_required
+@admin_required
+def research_survey_export():
+    rows = SurveyResponse.query.order_by(SurveyResponse.created_at.asc()).all()
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["response_id", "submitted_at", "respondent_type", "source",
+                     "followup_willing", "contact_detail", "marketing_opt_in"] +
+                    [f"Q{i}" for i in range(1, 21)])
+
+    def safe_cell(value):
+        value = "" if value is None else str(value)
+        # Prevent spreadsheet formula execution from user-supplied free text.
+        if value.lstrip().startswith(("=", "+", "-", "@", "\t", "\r")):
+            return "'" + value
+        return value
+
+    for row in rows:
+        answers = row.answers or {}
+        values = [
+            row.id, row.created_at.isoformat() if row.created_at else "",
+            "registered" if row.user_id else "anonymous", row.source,
+            row.followup_willing, row.contact_detail or "", row.marketing_opt_in,
+            *[", ".join(answers.get(f"q{i}", [])) if isinstance(answers.get(f"q{i}"), list)
+              else answers.get(f"q{i}", "") for i in range(1, 21)]
+        ]
+        writer.writerow([safe_cell(value) for value in values])
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=cvforge-survey-responses.csv"}
+    )
 
 
 # ── Job source management ──────────────────────────────────────────

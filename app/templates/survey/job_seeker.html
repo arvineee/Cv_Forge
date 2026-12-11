@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Job Seeker Research Survey | CVForge{% endblock %}
+{% block meta_description %}Take the CVForge job seeker research survey. Share your experience with CVs, job applications, career tools and pricing. Open to job seekers; no account required.{% endblock %}
+{% block meta_keywords %}job seeker survey, CV research survey, job application challenges, CV builder research, career tools survey{% endblock %}
+{% block og_type %}website{% endblock %}
+{% block structured_data %}
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"WebPage",
+  "name":"CVForge Job Seeker Research Survey",
+  "description":"A short research survey about job-search experiences, CV tools and career support.",
+  "url":"{{ site_url }}{{ request.path }}"
+}
+</script>
+{% endblock %}
+{% block content %}
+<main class="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+  <div class="mb-6 rounded-2xl border border-blue-100 bg-blue-50 p-5">
+    <p class="text-xs font-bold uppercase tracking-widest text-blue-700">CVForge Research · 3–5 minutes</p>
+    <h1 class="mt-2 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">Job Seeker Research Survey</h1>
+    <p class="mt-3 max-w-3xl text-sm leading-6 text-slate-700">
+      We want to understand the real challenges people face when searching and applying for jobs.
+      Your answers will help inform better CV, job-matching and career tools. You do not need a CVForge account.
+    </p>
+    <div class="mt-4 border-t border-blue-200 pt-4">
+      <p class="text-sm font-semibold text-slate-900">About CVForge</p>
+      <p class="mt-1 text-sm leading-6 text-slate-700">
+        CVForge helps people create and improve professional CVs, optimise applications for ATS,
+        match CVs to job descriptions, prepare cover letters and discover career opportunities.
+      </p>
+      <a href="https://cvforge.site" class="mt-2 inline-flex font-semibold text-blue-800 underline">Explore CVForge</a>
+    </div>
+  </div>
+
+  {% if already_submitted %}
+    <section class="rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
+      <h2 class="text-xl font-bold text-emerald-950">Thank you for taking part.</h2>
+      <p class="mt-2 text-sm text-emerald-900">A survey response has already been recorded for this browser or account.</p>
+    </section>
+  {% else %}
+  <form method="POST" class="space-y-6" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="source" value="{{ request.args.get('source', 'direct')|e }}">
+    <div class="hidden" aria-hidden="true"><label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    {% set ns = namespace(section='') %}
+    {% for q in questions %}
+      {% if q.section != ns.section %}
+        {% set ns.section = q.section %}
+        <div class="pt-3">
+          <h2 class="text-xl font-bold text-slate-950">{{ q.section }}</h2>
+          <div class="mt-2 h-1 w-14 rounded-full bg-blue-700"></div>
+        </div>
+      {% endif %}
+      <fieldset class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <legend class="sr-only">Question {{ q.number }}</legend>
+        <p class="mb-4 text-sm font-semibold leading-6 text-slate-900">
+          {{ q.number }}. {{ q.text }}
+          {% if q.required %}<span class="text-red-600" aria-label="required">*</span>{% else %}<span class="text-xs font-normal text-slate-500">(Optional)</span>{% endif %}
+        </p>
+        {% if q.type == 'radio' %}
+          <div class="space-y-3">
+            {% for option in q.options %}
+            <label class="flex cursor-pointer items-start gap-3 text-sm text-slate-700">
+              <input type="radio" name="{{ q.id }}" value="{{ option }}" {% if q.required %}required{% endif %}
+                     {% if answers.get(q.id) == option %}checked{% endif %}
+                     class="mt-0.5 h-4 w-4 border-slate-300 text-blue-700 focus:ring-blue-600">
+              <span>{{ option }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        {% elif q.type == 'checkbox' %}
+          {% set selected_values = answers.getlist(q.id) if answers.getlist is defined else answers.get(q.id, []) %}
+          <div class="grid gap-3 sm:grid-cols-2">
+            {% for option in q.options %}
+            <label class="flex cursor-pointer items-start gap-3 text-sm text-slate-700">
+              <input type="checkbox" name="{{ q.id }}" value="{{ option }}"
+                     {% if option in selected_values %}checked{% endif %}
+                     class="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600">
+              <span>{{ option }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        {% elif q.type == 'select' %}
+          <select name="{{ q.id }}" class="w-full rounded-xl border border-slate-300 px-3 py-3 text-sm focus:border-blue-600 focus:outline-none">
+            <option value="">Select a county</option>
+            {% for option in q.options %}
+            <option value="{{ option }}" {% if answers.get(q.id) == option %}selected{% endif %}>{{ option }}</option>
+            {% endfor %}
+          </select>
+        {% elif q.type == 'paragraph' %}
+          <textarea name="{{ q.id }}" rows="4" maxlength="4000" {% if q.required %}required{% endif %}
+                    class="w-full rounded-xl border border-slate-300 px-3 py-3 text-sm focus:border-blue-600 focus:outline-none"
+                    placeholder="Write your answer here...">{{ answers.get(q.id, '') }}</textarea>
+        {% else %}
+          <input type="text" name="{{ q.id }}" maxlength="180" value="{{ answers.get(q.id, '') }}"
+                 class="w-full rounded-xl border border-slate-300 px-3 py-3 text-sm focus:border-blue-600 focus:outline-none"
+                 placeholder="Email address or WhatsApp number (optional)">
+        {% endif %}
+      </fieldset>
+    {% endfor %}
+
+    <section class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+      <label class="flex items-start gap-3 text-sm font-semibold text-slate-800">
+        <input type="checkbox" name="research_consent" value="yes" required class="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700">
+        <span>I understand that my answers will be used for CVForge research and product improvement. I agree to submit this survey voluntarily. <span class="text-red-600">*</span></span>
+      </label>
+      <div class="my-4 border-t border-slate-200"></div>
+      <label class="flex items-start gap-3 text-sm text-slate-700">
+        <input type="checkbox" name="marketing_opt_in" value="yes" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700">
+        <span><strong>Optional:</strong> I would like to receive occasional CVForge product updates and career resources. I understand I can unsubscribe at any time.</span>
+      </label>
+      <p class="mt-3 text-xs leading-5 text-slate-500">
+        Your survey answers are used for research and product improvement. Providing contact details or agreeing to marketing is optional.
+        Do not include passwords, identification numbers or other sensitive personal information.
+        See our <a class="underline" href="{{ url_for('main.privacy') }}">Privacy Policy</a>.
+      </p>
+    </section>
+    <button type="submit" class="w-full rounded-xl bg-blue-800 px-6 py-4 text-sm font-bold text-white shadow-sm hover:bg-blue-900">
+      Submit research survey
+    </button>
+    <p class="text-center text-xs text-slate-500">CVForge · Build a CV that gets you noticed, wherever you want to work.</p>
+  </form>
+  {% endif %}
+</main>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends "base_dashboard.html" %}
+{% block title %}Job Seeker Research | CVForge Admin{% endblock %}
+{% block page_title %}Job Seeker Research{% endblock %}
+{% block page_subtitle %}Collect feedback, distribute the public survey and review research responses.{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-6xl space-y-6">
+  <section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    {% for label, value, note in [
+      ('Total responses', total_responses, 'All submitted surveys'),
+      ('Registered users', registered_responses, 'Signed-in respondents'),
+      ('Public respondents', anonymous_responses, 'No account required'),
+      ('Eligible email audience', eligible_count, 'Active, verified, email updates enabled')
+    ] %}
+    <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ label }}</p>
+      <p class="mt-2 text-3xl font-bold text-slate-950">{{ value }}</p>
+      <p class="mt-1 text-xs text-slate-500">{{ note }}</p>
+    </article>
+    {% endfor %}
+  </section>
+
+  <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-widest text-blue-700">Public survey</p>
+        <h2 class="mt-1 text-xl font-bold text-slate-950">Share the research survey</h2>
+        <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Anyone can respond without registering. Share this link in job-seeker WhatsApp groups, Facebook groups, LinkedIn communities, professional networks and other relevant communities.</p>
+      </div>
+      <a href="{{ survey_url }}" target="_blank" rel="noopener" class="rounded-xl bg-slate-900 px-4 py-2.5 text-center text-sm font-semibold text-white">Open public survey</a>
+    </div>
+    <div class="mt-4 rounded-xl bg-slate-50 p-3">
+      <p class="break-all text-sm text-slate-700">{{ survey_url }}</p>
+      <button type="button" onclick="navigator.clipboard.writeText({{ survey_url|tojson }}).then(()=>this.textContent='Copied').catch(()=>alert('Copy the link manually'))" class="mt-3 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700">Copy survey link</button>
+    </div>
+    <div class="mt-4 flex flex-wrap gap-2">
+      <a href="{{ whatsapp_url }}" target="_blank" rel="noopener" class="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white">Share on WhatsApp</a>
+      <a href="{{ facebook_share_url }}" target="_blank" rel="noopener" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Share on Facebook</a>
+      <a href="{{ linkedin_share_url }}" target="_blank" rel="noopener" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Share on LinkedIn</a>
+      <button type="button" onclick="navigator.clipboard.writeText({{ share_text|tojson }}).then(()=>this.textContent='Message copied').catch(()=>alert('Copy the message manually'))" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Copy invitation message</button>
+      <a href="{{ url_for('admin.research_survey_export') }}" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Export responses (CSV)</a>
+    </div>
+  </section>
+
+  <section class="rounded-2xl border border-blue-200 bg-blue-50 p-5">
+    <h2 class="text-lg font-bold text-blue-950">Email registered CVForge users</h2>
+    <p class="mt-2 text-sm leading-6 text-blue-900">Invitations go only to active accounts with verified email addresses and email updates enabled. This does not email unregistered contacts or add respondents to marketing lists.</p>
+    <p class="mt-3 text-sm font-semibold text-blue-950">Eligible recipients: {{ eligible_count }}</p>
+    <form method="POST" class="mt-4 space-y-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="flex items-start gap-3 text-sm text-blue-950">
+        <input type="checkbox" name="confirm_send" value="yes" required class="mt-0.5 h-4 w-4 rounded border-blue-300">
+        <span>I confirm that I want to send one research invitation to this eligible audience.</span>
+      </label>
+      <button type="submit" {% if not eligible_count %}disabled{% endif %} class="rounded-xl bg-blue-800 px-5 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">Send survey invitations</button>
+    </form>
+  </section>
+
+  <section class="grid gap-4 md:grid-cols-2">
+    {% for title, items in [
+      ('Biggest job-search challenges', challenge_insights),
+      ('Most requested career tools', feature_insights),
+      ('Acceptable CV improvement prices', pricing_insights),
+      ('Willingness to pay', willingness_insights)
+    ] %}
+    <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <h2 class="font-bold text-slate-950">{{ title }}</h2>
+      {% if items %}
+      <div class="mt-3 space-y-3">
+        {% for label, count in items %}
+        <div>
+          <div class="flex justify-between gap-3 text-xs"><span class="text-slate-700">{{ label }}</span><strong class="text-slate-950">{{ count }}</strong></div>
+          <div class="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full bg-blue-700" style="width: {{ (count / total_responses * 100) if total_responses else 0 }}%"></div></div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="mt-3 text-sm text-slate-500">Insights will appear after responses are submitted.</p>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </section>
+
+  <section class="grid gap-6 lg:grid-cols-2">
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <h2 class="font-bold text-slate-950">Recent responses</h2>
+      {% if recent %}
+      <div class="mt-4 divide-y divide-slate-100">
+        {% for r in recent %}
+        <div class="py-3 text-sm">
+          <div class="flex justify-between gap-3">
+            <span class="font-semibold text-slate-800">Response #{{ r.id }}</span>
+            <span class="text-xs text-slate-500">{{ r.created_at.strftime('%d %b %Y, %H:%M') }}</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">{{ 'Registered user' if r.user_id else 'Anonymous respondent' }} · Source: {{ r.source }} · Follow-up: {{ 'Yes' if r.followup_willing else 'No' }}</p>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="mt-3 text-sm text-slate-500">No responses yet. Share the public survey to begin collecting research.</p>
+      {% endif %}
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <h2 class="font-bold text-slate-950">Survey email campaigns</h2>
+      {% if campaigns %}
+      <div class="mt-4 divide-y divide-slate-100">
+        {% for c in campaigns %}
+        <div class="py-3">
+          <p class="text-sm font-semibold text-slate-800">{{ c.subject }}</p>
+          <p class="mt-1 text-xs text-slate-500">{{ c.created_at.strftime('%d %b %Y, %H:%M') }} · {{ c.recipient_count }} sent · {{ c.failed_count }} failed</p>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="mt-3 text-sm text-slate-500">No survey email campaigns have been started.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <p class="text-xs leading-5 text-slate-500">Privacy: keep survey responses and contact details confidential. Use follow-up contact information only for the purpose respondents agreed to. The CSV export includes optional contact details and should be handled securely.</p>
+</div>
+{% endblock %}

@@ -692,6 +692,28 @@ class BroadcastEmail(db.Model):
         return f"<BroadcastEmail '{self.subject}' to {self.recipient_count}>"
 
 
+class SurveyResponse(db.Model):
+    """One CVForge job-seeker research response; anonymous submissions are allowed."""
+    __tablename__ = "survey_responses"
+
+    id = db.Column(db.Integer, primary_key=True)
+    # Nullable for public/anonymous respondents. Unique prevents repeat submissions
+    # by a registered account while still allowing many NULL anonymous rows.
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True, unique=True, index=True)
+    answers = db.Column(db.JSON, nullable=False)
+    contact_detail = db.Column(db.String(180), nullable=True)
+    followup_willing = db.Column(db.Boolean, nullable=False, default=False, server_default="false")
+    research_consent_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+    marketing_opt_in = db.Column(db.Boolean, nullable=False, default=False, server_default="false")
+    source = db.Column(db.String(80), nullable=False, default="direct", server_default="direct")
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, index=True)
+
+    user = db.relationship("User", backref=db.backref("survey_response", uselist=False))
+
+    def __repr__(self):
+        return f"<SurveyResponse id={self.id} user={self.user_id}>"
+
+
 class JobApplication(db.Model):
     """A user's private job-search application tracker."""
     __tablename__ = "job_applications"

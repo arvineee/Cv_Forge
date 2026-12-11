@@ -57,6 +57,7 @@ def create_app(config_object=None):
     from app.routes.support import support_bp
     from app.routes.seo import seo_bp
     from app.routes.feedback import feedback_bp
+    from app.routes.survey import survey_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp, url_prefix="/auth")
@@ -80,6 +81,7 @@ def create_app(config_object=None):
     app.register_blueprint(support_bp)
     app.register_blueprint(seo_bp)
     app.register_blueprint(feedback_bp)
+    app.register_blueprint(survey_bp)
     from app.routes.guide import guide_bp
     app.register_blueprint(guide_bp)
     from app.routes.cv_examples import cv_examples_bp
