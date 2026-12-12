@@ -1,16 +1,17 @@
+
 <!DOCTYPE html>
 <html lang="en" class="h-full">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 
-  <!-- ── Core SEO ─────────────────────────────────────────────── -->
+  <!-- Core SEO -->
   <title>{% block title %}CVForge: Online CV Builder, Resume Maker & CV Generator{% endblock %}</title>
   <meta name="description" content="{% block meta_description %}Start free: an online CV creator and resume maker with AI. Build an ATS-friendly CV, improve an old resume, write cover letters, download PDF or Word.{% endblock %}"/>
   <meta name="keywords" content="{% block meta_keywords %}{{ seo_keywords }}{% endblock %}"/>
   <meta name="robots" content="{% block robots %}index, follow, max-image-preview:large, max-snippet:-1{% endblock %}"/>
   <meta name="author" content="CVForge AI"/>
-  {# site_url comes from the SEO blueprint: the SITE_URL setting, else the request's own address #}
+
   {% set page_canonical %}{% block canonical %}{{ site_url }}{{ request.path }}{% endblock %}{% endset %}
   <link rel="canonical" href="{{ page_canonical|trim }}"/>
   <link rel="alternate" hreflang="en" href="{{ page_canonical|trim }}"/>
@@ -30,7 +31,7 @@
   {% set share_url = page_canonical|trim %}
   {% set share_image %}{% block og_image %}{{ site_url }}{{ url_for('static', filename='og-default.jpg') }}{% endblock %}{% endset %}
 
-  <!-- ── Open Graph (Facebook, WhatsApp, LinkedIn, Telegram) ───── -->
+  <!-- Open Graph -->
   <meta property="og:type" content="{% block og_type %}website{% endblock %}"/>
   <meta property="og:site_name" content="CVForge AI"/>
   <meta property="og:locale" content="en_US"/>
@@ -44,15 +45,17 @@
   <meta property="og:image:height" content="630"/>
   <meta property="og:image:alt" content="{{ share_title|trim }}"/>
 
-  <!-- ── Twitter / X Card (also read by some link-preview bots) ── -->
+  <!-- Twitter / X -->
   <meta name="twitter:card" content="summary_large_image"/>
   <meta name="twitter:title" content="{{ share_title|trim }}"/>
   <meta name="twitter:description" content="{{ share_description|trim }}"/>
   <meta name="twitter:image" content="{{ share_image|trim }}"/>
-  {% block twitter_site %}<meta name="twitter:site" content="@Arvinefelix"/>
-  <meta name="twitter:creator" content="@Arvinefelix"/>{% endblock %}
+  {% block twitter_site %}
+  <meta name="twitter:site" content="@Arvinefelix"/>
+  <meta name="twitter:creator" content="@Arvinefelix"/>
+  {% endblock %}
 
-  <!-- ── Structured data (Google rich results) ───────────────── -->
+  <!-- Structured data -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -66,24 +69,54 @@
     "sameAs": []
   }
   </script>
+
   {% block structured_data %}{% endblock %}
 
+  <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- CSS: version updated to force fresh browser downloads -->
   <link rel="preconnect" href="https://unpkg.com" crossorigin>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/tw.css') }}?v=2">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=2">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tw.css') }}?v=20261212-1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=20261212-1">
+
+  <!-- JavaScript -->
   <script defer src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js"></script>
   <script defer src="https://unpkg.com/htmx.org@1.9.12"></script>
+
   <style>
-    [x-cloak]{display:none!important}
-    .gradient-brand{background:linear-gradient(135deg,#082c4e 0%,#1d6fb8 72%,#f08a00 160%)}
-    .card-hover{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;border:1px solid var(--line,#dce4ec)}
-    .card-hover:hover{box-shadow:0 14px 32px rgba(8,44,78,.10);border-color:#bcd3ea;transform:translateY(-2px)}
+    [x-cloak] {
+      display: none !important;
+    }
+
+    .gradient-brand {
+      background: linear-gradient(
+        135deg,
+        #082c4e 0%,
+        #1d6fb8 72%,
+        #f08a00 160%
+      );
+    }
+
+    .card-hover {
+      transition: transform .2s ease,
+                  box-shadow .2s ease,
+                  border-color .2s ease;
+      border: 1px solid var(--line, #dce4ec);
+    }
+
+    .card-hover:hover {
+      box-shadow: 0 14px 32px rgba(8,44,78,.10);
+      border-color: #bcd3ea;
+      transform: translateY(-2px);
+    }
   </style>
+
   {% block extra_head %}{% endblock %}
 </head>
+
 <body class="h-full bg-gray-50 text-gray-900 antialiased">
 
 {% with messages = get_flashed_messages(with_categories=true) %}
@@ -122,8 +155,7 @@
 
 {% block extra_scripts %}{% endblock %}
 {% include "_progress.html" %}
+
 </body>
 </html>
-
-
 
