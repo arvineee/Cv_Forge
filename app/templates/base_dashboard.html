@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block robots %}noindex, nofollow{% endblock %}
 {% block body %}
 <div class="min-h-screen flex" x-data="{sidebarOpen: false}" @keydown.escape.window="sidebarOpen = false">
 
