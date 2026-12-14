@@ -62,7 +62,7 @@
             {% if t.is_premium and not current_user.is_premium %}
             <a href="{{ url_for('billing.plans') }}" class="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 bg-slate-50 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">Explore plan options</a>
             {% else %}
-            <a href="{{ url_for('cv.new_cv') }}?template_id={{ t.id }}" class="flex min-h-11 w-full items-center justify-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-700">Use this design <span class="ml-2" aria-hidden="true">→</span></a>
+            <a href="{{ url_for('cv.new_cv') }}?template_id={{ t.id }}" class="flex min-h-11 w-full items-center justify-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-700">Use This Template <span class="ml-2" aria-hidden="true">→</span></a>
             {% endif %}
           </div>
         </div>
