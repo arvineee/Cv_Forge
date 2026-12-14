@@ -20,7 +20,19 @@
 </script>
 {% endblock %}
 {% block body %}
-<div class="min-h-screen bg-slate-50">
+<style>
+    /* Keep the job-detail content readable even if a theme stylesheet misses utility colours. */
+    .cvf-job-detail{color:#26364b!important;background:#f6f8fb}
+    .cvf-job-detail :where(h1,h2,h3,h4){color:#14243b!important}
+    .cvf-job-detail :where(p,li,.text-slate-600,.text-slate-500,.text-slate-400,.text-slate-700,.text-slate-800,.text-slate-900,.text-slate-950){color:#40516a!important}
+    .cvf-job-detail :where(.text-blue-700,.text-blue-800){color:#245da8!important}
+    .cvf-job-detail :where(.cvf-job-hero,.cvf-job-hero *){color:#fff!important}
+    .cvf-job-detail .cvf-job-hero{background:#10243d!important;background-image:linear-gradient(125deg,#101d32 0%,#172d4d 58%,#203e68 100%)!important}
+    .cvf-job-detail .cvf-job-hero .cvf-job-hero-muted{color:#dbeafe!important}
+    .cvf-job-detail .cvf-job-hero button{background:#fff!important;color:#14243b!important}
+    .cvf-job-detail a:focus-visible,.cvf-job-detail button:focus-visible{outline:3px solid #f08a00;outline-offset:3px}
+  </style>
+  <div class="cvf-job-detail min-h-screen bg-slate-50">
   <header class="bg-white border-b border-slate-200">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
       <a href="{{ url_for('main.index') }}" class="font-extrabold text-xl tracking-tight text-slate-900">CVForge<span class="text-blue-600">.</span></a>
@@ -46,10 +58,10 @@
           {% if job.published_at %}<span class="rounded-full bg-slate-100 px-3 py-1.5">Published {{ job.published_at.strftime('%d %b %Y') }}</span>{% endif %}
         </div>
 
-        <section class="mt-8 rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 p-6 text-white">
-          <p class="text-xs font-bold uppercase tracking-[.18em] text-blue-200">Your next career move</p>
+        <section class="cvf-job-hero mt-8 rounded-2xl p-6 sm:p-7">
+          <p class="cvf-job-hero-muted text-xs font-bold uppercase tracking-[.18em]">Your next career move</p>
           <h2 class="text-2xl sm:text-3xl font-extrabold mt-2">Put your best application forward.</h2>
-          <p class="text-sm text-slate-200 mt-2 max-w-2xl">Get practical support tailored to this opportunity — from understanding how your CV fits to preparing a thoughtful application.</p>
+          <p class="cvf-job-hero-muted text-sm mt-2 max-w-2xl">Get practical support tailored to this opportunity — from understanding how your CV fits to preparing a thoughtful application.</p>
           <button type="button" onclick="document.getElementById('application-support').scrollIntoView({behavior:'smooth'});" class="mt-5 inline-flex items-center justify-center rounded-xl bg-white px-5 py-3 text-sm font-bold text-slate-950 hover:bg-blue-50">Explore application support <span class="ml-2">→</span></button>
         </section>
 
