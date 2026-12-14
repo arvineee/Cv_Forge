@@ -48,9 +48,10 @@ def _clean_referrer(ref):
     if not ref:
         return None
     parsed = urlparse(ref)
-    if any(parsed.path.startswith(p) for p in TOKEN_PREFIXES):
-        return f"{parsed.scheme}://{parsed.netloc}{_redact_path(parsed.path)}"[:500]
-    return ref[:500]
+    # Referrers are attribution metadata, not full browsing histories.
+    # Drop query strings and fragments before storage for every referrer.
+    clean_path = _redact_path(parsed.path)
+    return f"{parsed.scheme}://{parsed.netloc}{clean_path}"[:500]
 
 
 def _truncate_ip(ip: str) -> str:
@@ -81,6 +82,11 @@ def _get_session_id() -> str:
         sid = secrets.token_hex(16)
         session["_visit_sid"] = sid
     return hashlib.sha256(sid.encode()).hexdigest()[:32]
+
+
+def get_analytics_session_id() -> str:
+    """Public stable hashed browser-session identifier for attribution."""
+    return _get_session_id()
 
 
 def _start_writer(app):
