@@ -150,6 +150,7 @@ def confirm_intasend_payment(reference: str, invoice_id: str) -> bool:
         "checkout_request_id": reference,
         "transaction_id": f"intasend:{provider_ref}",
         "provider": "intasend",
+        "billing_period": snapshot.get("billing_period") or "month",
         "invoice": invoice,
     })
 
@@ -251,7 +252,7 @@ def _handle_payment_success(data: dict):
     from datetime import timedelta, timezone as _tz
     from app.services.pricing import period_days, confirm_redemption
     plan_row = PricingPlan.query.filter_by(slug=subscription.plan).first()
-    days = period_days(plan_row.billing_period if plan_row else "month")
+    days = period_days(data.get("billing_period") or (plan_row.billing_period if plan_row else "month"))
 
     subscription.activate(transaction_id=transaction_id, days=days)
     confirm_redemption(subscription.id)
