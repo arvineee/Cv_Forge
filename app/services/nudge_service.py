@@ -52,6 +52,7 @@ def get_nudge_candidates():
         .filter(User.is_active.is_(True))
         .filter(User.is_verified.is_(True))
         .filter(UserSettings.email_newsletter.is_(True))
+        .filter(UserSettings.nudge_count < MAX_NUDGES)
         .filter(User.created_at < registered_cutoff)
         .filter(db.or_(
             UserSettings.last_nudge_sent_at.is_(None),
@@ -80,9 +81,13 @@ def send_pro_upgrade_nudges() -> dict:
 
     sent = 0
     failed = 0
-    for user in get_nudge_candidates():
+    candidates = get_nudge_candidates()
+    for user in candidates:
         try:
-            send_pro_nudge_email(user)
+            delivered = send_pro_nudge_email(user)
+            if delivered is False:
+                failed += 1
+                continue
         except Exception:
             failed += 1
             continue
@@ -98,4 +103,4 @@ def send_pro_upgrade_nudges() -> dict:
         sent += 1
 
     db.session.commit()
-    return {"sent": sent, "failed": failed}
+    return {"total": len(candidates), "sent": sent, "failed": failed}
