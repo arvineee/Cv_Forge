@@ -4,7 +4,7 @@ from flask_login import login_required, current_user
 from datetime import date, datetime
 from urllib.parse import urlparse
 from sqlalchemy import or_
-from app.models import db, Resume, CoverLetter, ATSReport, AIUsage, Profile, PricingPlan, ActivityLog, JobApplication, JobMatch, JobOpportunity, JobAlertPreference, JobAlertDelivery, Notification
+from app.models import db, Resume, CoverLetter, ATSReport, AIUsage, Profile, UserSettings, PricingPlan, ActivityLog, JobApplication, JobMatch, JobOpportunity, JobAlertPreference, JobAlertDelivery, Notification
 
 dashboard_bp = Blueprint("dashboard", __name__)
 
@@ -95,6 +95,13 @@ def update_profile():
             val = request.form.get(field, "").strip()
             setattr(prof, field, val or None)
         db.session.add(prof)
+
+    settings = current_user.settings
+    if settings is None:
+        settings = UserSettings(user_id=current_user.id)
+        db.session.add(settings)
+    settings.email_newsletter = "email_newsletter" in request.form
+    settings.allow_analytics = "allow_analytics" in request.form
 
     db.session.commit()
     flash("Profile updated.", "success")
