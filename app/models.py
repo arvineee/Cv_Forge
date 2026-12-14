@@ -11,6 +11,7 @@ from datetime import datetime, timezone, timedelta
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
+from sqlalchemy.orm import synonym
 import hashlib
 
 db = SQLAlchemy()
@@ -337,6 +338,10 @@ class Payment(db.Model):
     payment_method = db.Column(db.String(30), nullable=True)
     lipana_transaction_id = db.Column(db.String(255), unique=True, nullable=True, index=True)
     lipana_checkout_request_id = db.Column(db.String(255), nullable=True)
+    # Provider-neutral names preserve the legacy schema while supporting
+    # Paystack, IntaSend and future payment providers.
+    provider_reference = synonym("lipana_checkout_request_id")
+    provider_transaction_id = synonym("lipana_transaction_id")
     lipana_payment_link_id = db.Column(db.String(255), nullable=True)
     phone = db.Column(db.String(30), nullable=True)
     raw_webhook = db.Column(db.JSON, nullable=True)
@@ -483,7 +488,7 @@ class UserSettings(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, unique=True)
     email_on_payment = db.Column(db.Boolean, default=True)
     email_on_expiry = db.Column(db.Boolean, default=True)
-    email_newsletter = db.Column(db.Boolean, default=True)
+    email_newsletter = db.Column(db.Boolean, default=False)
     public_profile = db.Column(db.Boolean, default=False)
     allow_analytics = db.Column(db.Boolean, default=True)
     theme = db.Column(db.String(20), default="light")
