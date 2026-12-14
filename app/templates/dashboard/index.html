@@ -92,4 +92,30 @@
     </section>
   </div>
 </div>
+
+<section class="mt-8 rounded-2xl border border-slate-200 bg-white p-5" aria-labelledby="application-pipeline-title">
+  <div class="flex items-center justify-between gap-4">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Career workspace</p>
+      <h2 id="application-pipeline-title" class="mt-1 text-lg font-semibold text-slate-900">Application pipeline</h2>
+      <p class="mt-1 text-sm text-slate-600">Keep track of the opportunities you are pursuing.</p>
+    </div>
+    <a href="{{ url_for('dashboard.applications') }}" class="text-sm font-semibold text-blue-700">View all</a>
+  </div>
+  {% if applications %}
+    <div class="mt-4 divide-y divide-slate-100">
+      {% for application in applications %}
+        <div class="flex items-center justify-between gap-3 py-3">
+          <div class="min-w-0">
+            <p class="truncate text-sm font-semibold text-slate-900">{{ application.job_title or 'Job application' }}</p>
+            <p class="truncate text-xs text-slate-500">{{ application.company_name or 'Company not specified' }}</p>
+          </div>
+          <span class="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-700">{{ application.status|replace('_', ' ')|title }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="mt-4 text-sm text-slate-600">Your saved applications will appear here.</p>
+  {% endif %}
+</section>
 {% endblock %}
