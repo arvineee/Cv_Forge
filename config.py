@@ -8,7 +8,7 @@ class Config:
     DEBUG = os.environ.get("DEBUG", "false").lower() == "true"
 
     # Database
-    DATABASE_URL = os.environ.get("DATABASE_URL") or "sqlite:///cvforge.db"
+    DATABASE_URL = os.environ.get("DATABASE_URL") or "sqlite:///instance/cvforge.db"
     SQLALCHEMY_DATABASE_URI = DATABASE_URL
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
