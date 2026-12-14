@@ -41,9 +41,13 @@ KEEP_BACKUPS = 10
 
 def should_upload(path: str) -> bool:
     name = os.path.basename(path)
+    parts = path.replace("\\\\", "/").split("/")
     if name in SKIP_NAMES or name.startswith(".env"):
         return False
-    if path.startswith(SKIP_PREFIXES) or any(p in path.split("/") for p in SKIP_PARTS):
+    # Migration history is server-owned: never upload or overwrite it.
+    if "migrations" in parts:
+        return False
+    if path.startswith(SKIP_PREFIXES) or any(p in parts for p in SKIP_PARTS):
         return False
     return not path.endswith(SKIP_SUFFIXES)
 
