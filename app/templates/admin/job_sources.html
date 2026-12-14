@@ -12,7 +12,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="space-y-6 max-w-6xl">
+<div class="w-full min-w-0 max-w-6xl space-y-6">
 
   <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
     <div class="tile"><p class="tile-label">Approved sources</p><p class="tile-value">{{ sources|selectattr('is_active')|list|length }}<span class="text-base font-semibold text-gray-400"> / {{ sources|length }}</span></p></div>
@@ -33,7 +33,7 @@
   {% endif %}
 
   <!-- Add -->
-  <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="add-source">
+  <section class="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6" aria-labelledby="add-source">
     <h2 id="add-source" class="text-lg font-bold tracking-tight text-slate-950">Add a recruitment source</h2>
     <p class="text-sm text-slate-500 mt-1">Connect job boards, structured feeds and employer career pages. Career pages must publish Schema.org JobPosting structured data for reliable extraction. Only approved public HTTPS hosts are fetched.</p>
     <form method="POST" class="form-grid mt-5 grid sm:grid-cols-6 gap-4">
@@ -91,12 +91,12 @@
 
   <!-- List -->
   <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="source-list">
-    <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-4 sm:px-5">
       <h2 id="source-list" class="font-bold text-gray-900">Your sources</h2>
     </div>
     {% if sources %}
-    <div class="overflow-x-auto">
-      <table class="table-clean">
+    <div class="w-full max-w-full min-w-0 overflow-x-auto overscroll-x-contain" style=" -webkit-overflow-scrolling: touch;">
+      <table class="table-clean min-w-[720px]">
         <thead><tr><th>Source</th><th>Status</th><th>Last sync</th><th class="text-right">Actions</th></tr></thead>
         <tbody>
         {% for s in sources %}
@@ -112,13 +112,13 @@
             {% elif s.last_status == 'ok' %}<span class="badge badge-ok">Healthy</span>
             {% elif s.last_status in ('error', 'blocked') %}<span class="badge badge-bad">Needs attention</span>
             {% else %}<span class="badge">Not synced yet</span>{% endif %}
-            {% if s.last_message %}<p class="text-xs text-gray-500 mt-1 max-w-[220px]">{{ s.last_message }}</p>{% endif %}
+            {% if s.last_message %}<p class="mt-1 max-w-[220px] break-words text-xs text-gray-500">{{ s.last_message }}</p>{% endif %}
           </td>
           <td class="text-sm text-gray-600 whitespace-nowrap">
             {% if s.last_synced_at %}{{ s.last_synced_at.strftime('%d %b %Y, %H:%M') }}<p class="text-xs text-gray-400">{{ s.last_entry_count }} listings</p>{% else %}—{% endif %}
           </td>
-          <td>
-            <div class="flex flex-wrap justify-end gap-2">
+          <td class="min-w-[190px]">
+            <div class="flex flex-wrap justify-start gap-2 sm:justify-end">
               {% for act, label, cls in [('test','Test','btn-soft'),('toggle', 'Resume' if not s.is_active else 'Pause','btn-soft'),('delete','Remove','btn-danger')] %}
               <form method="POST" {% if act == 'delete' %}onsubmit="return confirm('Remove {{ s.name|e }}? Its feed will stop syncing.')"{% endif %}>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
