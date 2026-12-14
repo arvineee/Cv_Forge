@@ -21,10 +21,12 @@
       <h2 class="text-sm font-semibold text-slate-900">{{ t.name }}</h2>
       <p class="mt-2 min-h-10 text-xs leading-5 text-slate-500">{{ t.description or 'A clean, balanced layout for your experience and qualifications.' }}</p>
       {% if t.is_premium and (not current_user.is_authenticated or not current_user.is_premium) %}
-      <a href="{{ url_for('auth.register') if not current_user.is_authenticated else url_for('billing.plans') }}"
+      <a href="{{ url_for('auth.register', next=url_for('cv.new_cv', template_id=t.id)) if not current_user.is_authenticated else url_for('billing.plans') }}"
+         aria-label="Use {{ t.name }} template — Pro plan required"
          class="mt-4 flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100">
-        Unlock This Template
+        Use This Template <span class="ml-2" aria-hidden="true">→</span>
       </a>
+      <p class="mt-2 text-center text-[11px] font-medium text-slate-500">Pro plan required</p>
       {% else %}
       <a href="{{ url_for('cv.new_cv', template_id=t.id) }}"
          class="mt-4 flex min-h-11 w-full items-center justify-center rounded-xl bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-700 focus:outline-none focus:ring-4 focus:ring-sky-200">
