@@ -26,6 +26,25 @@
     </div>
   </section>
 
+  <section class="jobx-snapshot" aria-label="Current vacancy overview">
+    <div class="jobx-snapshot-stats">
+      <div><strong>{{ snapshot.active_total }}</strong><span>Current vacancies</span></div>
+      <div><strong>{{ snapshot.category_counts|length }}</strong><span>Job categories</span></div>
+      <div><strong>{{ snapshot.country_total }}</strong><span>Countries</span></div>
+      <div><strong>{{ snapshot.remote_total }}</strong><span>Remote roles</span></div>
+      <div><strong>{{ snapshot.employer_total }}</strong><span>Employers</span></div>
+    </div>
+    <div class="jobx-category-browser">
+      <div><span class="jobx-section-kicker">EXPLORE THE MARKET</span><h2>Browse vacancies by category</h2><p>Select a profession to focus your search.</p></div>
+      <div class="jobx-category-chips">
+        {% for category, count in snapshot.category_counts %}
+        <a href="{{ url_for('dashboard.job_discovery', profession=category) }}" {% if profession == category %}aria-current="true"{% endif %}><span>{{ category }}</span><b>{{ count }}</b></a>
+        {% endfor %}
+        <a href="{{ url_for('dashboard.job_discovery') }}" class="jobx-category-all">All vacancies <span>→</span></a>
+      </div>
+    </div>
+  </section>
+
   <div class="jobx-layout">
     <aside class="jobx-sidebar">
       <form method="GET" class="jobx-filter-card">
@@ -46,7 +65,7 @@
     </aside>
 
     <section class="jobx-results" aria-label="Job search results">
-      <div class="jobx-results-head"><div><span class="jobx-section-kicker">CAREER OPPORTUNITIES</span><h2>Roles worth exploring</h2><p>{{ jobs|length }} result{{ '' if jobs|length == 1 else 's' }} shown{% if profession %} in {{ profession }}{% endif %}{% if location %} · {{ location }}{% endif %}{% if country %} · {{ country }}{% endif %}</p></div>
+      <div class="jobx-results-head"><div><span class="jobx-section-kicker">CAREER OPPORTUNITIES</span><h2>Roles worth exploring</h2><p>{{ jobs|length }} result{{ '' if jobs|length == 1 else 's' }} shown from up to {{ snapshot.active_total }} current vacancies{% if profession %} in {{ profession }}{% endif %}{% if location %} · {{ location }}{% endif %}{% if country %} · {{ country }}{% endif %}</p></div>
         {% if selected_resume %}<div class="jobx-selected-cv"><span>✓</span><div><small>CV MATCHING ON</small><b>{{ selected_resume.title }}</b></div></div>{% endif %}
       </div>
 
