@@ -63,6 +63,7 @@ def _absolute(endpoint: str, **values) -> str:
 # /billing/plans is intentionally absent: it declares /pricing as its
 # canonical URL, so only /pricing is listed.
 PUBLIC_PAGES = [
+    ("dashboard.public_job_discovery", "daily", "0.8"),
     ("main.index", "weekly", "1.0"),
     ("survey.job_seeker_survey", "monthly", "0.7"),
     ("main.pricing", "weekly", "0.9"),
@@ -82,6 +83,7 @@ PUBLIC_PAGES = [
 # future noindex audit can reference the same list.
 DISALLOWED_PREFIXES = [
     "/dashboard",
+    "/career/",
     "/cv/",
     "/cover-letter/",
     "/ats/",
@@ -105,6 +107,7 @@ def robots():
         "User-agent: *",
         *[f"Disallow: {p}" for p in DISALLOWED_PREFIXES],
         "Allow: /billing/plans",
+        "Allow: /career/jobs$",
         "Allow: /templates/",
         "Allow: /guide",
         "Allow: /cv-examples",
