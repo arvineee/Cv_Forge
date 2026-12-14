@@ -96,9 +96,61 @@ def confirm_paystack_payment(reference: str) -> bool:
         return False
     return _handle_payment_success({
         "reference": reference,
-        "transaction_id": str(transaction_id),
+        "transaction_id": f"paystack:{transaction_id}",
         "provider": "paystack",
         "paystack_transaction": transaction,
+    })
+
+
+def confirm_intasend_payment(reference: str, invoice_id: str) -> bool:
+    """Verify an IntaSend invoice against the locally stored order before activation."""
+    if not reference or not invoice_id or len(reference) > 100 or len(invoice_id) > 160:
+        return False
+    payment = Payment.query.filter_by(lipana_checkout_request_id=reference).first()
+    subscription = Subscription.query.filter_by(payment_reference=reference).first()
+    if (not payment or not subscription
+            or payment.subscription_id != subscription.id
+            or payment.user_id != subscription.user_id
+            or int(payment.amount) != int(subscription.amount)):
+        current_app.logger.warning("IntaSend reference/order mismatch: %s", reference)
+        return False
+
+    snapshot = (payment.raw_webhook or {}).get("order_snapshot") or {}
+    if snapshot:
+        if (str(snapshot.get("user_id")) != str(payment.user_id)
+                or str(snapshot.get("plan") or "") != str(subscription.plan)
+                or str(snapshot.get("currency") or "").upper() != "KES"
+                or int(float(snapshot.get("amount") or 0)) != int(payment.amount)):
+            current_app.logger.error("IntaSend order snapshot mismatch: %s", reference)
+            return False
+
+    from app.services.intasend_service import IntaSendService
+    try:
+        invoice_status = IntaSendService().check_status(invoice_id)
+    except Exception:
+        current_app.logger.exception("IntaSend invoice verification failed: %s", invoice_id)
+        return False
+    invoice = invoice_status.get("invoice", invoice_status) if isinstance(invoice_status, dict) else {}
+    try:
+        paid_amount = int(float(invoice.get("value", -1)))
+    except (TypeError, ValueError):
+        return False
+    if (not invoice_status.get("success", True)
+            or invoice.get("invoice_id") != invoice_id
+            or invoice.get("api_ref") != reference
+            or str(invoice.get("state", "")).upper() != "COMPLETE"
+            or paid_amount != int(payment.amount)
+            or str(invoice.get("currency", "")).upper() != "KES"):
+        current_app.logger.error("IntaSend invoice/order verification mismatch: %s", reference)
+        return False
+
+    provider_ref = invoice.get("provider_ref") or invoice_id
+    return _handle_payment_success({
+        "reference": reference,
+        "checkout_request_id": reference,
+        "transaction_id": f"intasend:{provider_ref}",
+        "provider": "intasend",
+        "invoice": invoice,
     })
 
 
