@@ -368,54 +368,62 @@ def _register_cli(app: Flask):
     @app.cli.command("seed-templates")
     def seed_templates():
         """Seed default CV templates. Adds only missing slugs, so it is safe to re-run."""
-        from app.services.template_catalog import LAYOUT_TEMPLATES
-        existing = {slug for (slug,) in db.session.query(Template.slug).all()}
+        from app.services.template_catalog import LAYOUT_TEMPLATES, DEFAULT_PALETTE_REFRESH
+        existing_rows = {t.slug: t for t in Template.query.all()}
+        existing = set(existing_rows)
         if existing:
             added = [Template(**t) for t in LAYOUT_TEMPLATES if t["slug"] not in existing]
-            if not added:
-                click.secho("All templates already present. Use admin panel to manage them.", fg="yellow")
-                return
-            db.session.bulk_save_objects(added)
+            refreshed = 0
+            for slug, (legacy_color, refined_color) in DEFAULT_PALETTE_REFRESH.items():
+                row = existing_rows.get(slug)
+                if row and (row.accent_color or "").lower() == legacy_color.lower():
+                    row.accent_color = refined_color
+                    refreshed += 1
+            if added:
+                db.session.add_all(added)
             db.session.commit()
-            click.secho(f"✓ Added {len(added)} new template(s).", fg="green")
+            if added or refreshed:
+                click.secho(f"✓ Added {len(added)} template(s); refined {refreshed} default colour(s).", fg="green")
+            else:
+                click.secho("Templates are up to date. Administrator customisations were preserved.", fg="yellow")
             return
         templates = [
             Template(slug="classic-navy", name="Classic Navy", category="professional",
                      description="Clean, timeless design with navy accents. Best for corporate roles.",
-                     is_premium=False, sort_order=1, accent_color="#1e3a5f", font_style="classic"),
+                     is_premium=False, sort_order=1, accent_color="#31536F", font_style="classic"),
             Template(slug="modern-blue", name="Modern Blue", category="professional",
                      description="Contemporary layout with blue accents. Great for tech and finance.",
-                     is_premium=False, sort_order=2, accent_color="#2563eb", font_style="modern"),
+                     is_premium=False, sort_order=2, accent_color="#315A78", font_style="modern"),
             Template(slug="minimal-gray", name="Minimal Gray", category="minimal",
                      description="Ultra-clean minimal design. ATS-optimized, zero clutter.",
-                     is_premium=False, sort_order=3, accent_color="#374151", font_style="minimal"),
+                     is_premium=False, sort_order=3, accent_color="#475569", font_style="minimal"),
             Template(slug="creative-teal", name="Creative Teal", category="creative",
                      description="Bold creative layout with teal accents. Ideal for designers and marketers.",
-                     is_premium=True, sort_order=4, accent_color="#0d9488", font_style="modern"),
+                     is_premium=True, sort_order=4, accent_color="#397C78", font_style="modern"),
             Template(slug="executive-black", name="Executive Black", category="executive",
                      description="Premium executive design. Dark header, serif typography.",
-                     is_premium=True, sort_order=5, accent_color="#111827", font_style="classic"),
+                     is_premium=True, sort_order=5, accent_color="#273444", font_style="classic"),
             Template(slug="emerald-fresh", name="Emerald Fresh", category="professional",
                      description="Fresh green palette. Modern and approachable for all industries.",
-                     is_premium=False, sort_order=6, accent_color="#059669", font_style="modern"),
+                     is_premium=False, sort_order=6, accent_color="#39745F", font_style="modern"),
             Template(slug="purple-bold", name="Purple Bold", category="creative",
                      description="Bold purple design for creative professionals who stand out.",
-                     is_premium=True, sort_order=7, accent_color="#7c3aed", font_style="modern"),
+                     is_premium=True, sort_order=7, accent_color="#625B78", font_style="modern"),
             Template(slug="warm-terracotta", name="Warm Terracotta", category="creative",
                      description="Earthy warm tones. Unique and memorable for creative roles.",
-                     is_premium=True, sort_order=8, accent_color="#b45309", font_style="classic"),
+                     is_premium=True, sort_order=8, accent_color="#9A684C", font_style="classic"),
             Template(slug="clean-white", name="Clean White", category="minimal",
                      description="Pure white, high contrast. Maximum ATS compatibility.",
-                     is_premium=False, sort_order=9, accent_color="#1f2937", font_style="minimal"),
+                     is_premium=False, sort_order=9, accent_color="#475569", font_style="minimal"),
             Template(slug="rose-modern", name="Rose Modern", category="creative",
                      description="Elegant rose accent with modern typography. Great for HR and education.",
-                     is_premium=True, sort_order=10, accent_color="#e11d48", font_style="modern"),
+                     is_premium=True, sort_order=10, accent_color="#95616B", font_style="modern"),
             Template(slug="tech-dark", name="Tech Dark", category="technical",
                      description="Dark theme with code-inspired typography. Built for developers.",
-                     is_premium=True, sort_order=11, accent_color="#06b6d4", font_style="modern"),
+                     is_premium=True, sort_order=11, accent_color="#4A7385", font_style="modern"),
             Template(slug="two-column-pro", name="Two Column Pro", category="professional",
                      description="Two-column layout maximizes space. Ideal for senior professionals.",
-                     is_premium=True, sort_order=12, accent_color="#4f46e5", font_style="modern"),
+                     is_premium=True, sort_order=12, accent_color="#31536F", font_style="modern"),
         ]
         templates += [Template(**t) for t in LAYOUT_TEMPLATES]
         db.session.bulk_save_objects(templates)

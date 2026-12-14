@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Interview Preparation | CVForge{% endblock %}
+{% block body %}
+<main class="min-h-screen bg-slate-50 px-4 py-10">
+  <div class="max-w-3xl mx-auto">
+    <a href="{{ url_for('dashboard.public_job_detail', job_id=job.id) }}" class="text-sm font-semibold text-blue-700">← Back to {{ job.title }}</a>
+    <section class="mt-5 rounded-3xl bg-slate-950 p-7 sm:p-9 text-white">
+      <p class="text-xs font-bold uppercase tracking-widest text-blue-200">CVForge interview practice</p>
+      <h1 class="text-3xl font-extrabold mt-3">Prepare to talk about the value you bring.</h1>
+      <p class="text-slate-300 mt-3">{{ job.title }}{% if job.company_name %} · {{ job.company_name }}{% endif %}</p>
+    </section>
+    <section class="mt-6 rounded-2xl bg-white border border-slate-200 p-6">
+      <h2 class="text-xl font-bold text-slate-900">Practice these questions</h2>
+      <p class="text-sm text-slate-500 mt-1">Use real examples from your experience. Adapt your answers to the responsibilities in the original vacancy.</p>
+      <ol class="mt-5 space-y-4 list-decimal pl-5 text-slate-800">
+        <li><strong>Tell us about yourself and what interests you about this {{ job.title|lower }} role.</strong></li>
+        <li><strong>Which experience best demonstrates that you can handle the main responsibilities of this position?</strong></li>
+        <li><strong>Describe a time you had to organise several tasks or deadlines at once.</strong></li>
+        <li><strong>Tell us about a challenge you faced at work or during your studies and how you handled it.</strong></li>
+        <li><strong>How do you communicate progress and raise a problem when you need support?</strong></li>
+        <li><strong>What would you focus on during your first month in this role?</strong></li>
+      </ol>
+      <div class="mt-6 rounded-xl bg-blue-50 p-4 text-sm text-blue-900">Tip: Structure examples with Situation, Task, Action and Result (STAR). Keep every answer truthful and specific.</div>
+      <a href="{{ url_for('dashboard.public_job_detail', job_id=job.id) }}" class="mt-6 inline-flex rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white">Return to this opportunity</a>
+    </section>
+  </div>
+</main>
+{% endblock %}

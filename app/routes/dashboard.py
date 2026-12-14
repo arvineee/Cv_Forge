@@ -211,7 +211,61 @@ def save_match_as_application(match_id):
     return redirect(url_for("dashboard.applications"))
 
 
+
+
+@dashboard_bp.route("/career/jobs/<int:job_id>")
+def public_job_detail(job_id):
+    """Public SEO-friendly vacancy detail page with optional application support."""
+    job = JobOpportunity.query.filter_by(id=job_id, is_active=True).filter(
+        or_(JobOpportunity.expires_at.is_(None), JobOpportunity.expires_at >= datetime.utcnow())
+    ).first_or_404()
+    return render_template("career/job_detail.html", job=job)
+
+
+@dashboard_bp.route("/career/jobs/<int:job_id>/interview-prep")
+def interview_prep(job_id):
+    """A free starter interview guide tailored to the vacancy title."""
+    job = JobOpportunity.query.filter_by(id=job_id, is_active=True).filter(
+        or_(JobOpportunity.expires_at.is_(None), JobOpportunity.expires_at >= datetime.utcnow())
+    ).first_or_404()
+    return render_template("career/interview_prep.html", job=job)
+
 # ── Job discovery ─────────────────────────────────────────────────
+
+
+@dashboard_bp.route("/jobs")
+def public_job_discovery():
+    """Public job search: visitors can browse vacancies before creating an account."""
+    term = (request.args.get("q") or "").strip()[:100]
+    country = (request.args.get("country") or "").strip()[:80]
+    location = (request.args.get("location") or "").strip()[:100]
+    query = JobOpportunity.query.filter_by(is_active=True).filter(
+        or_(JobOpportunity.expires_at.is_(None), JobOpportunity.expires_at >= datetime.utcnow())
+    )
+    if term:
+        pattern = f"%{term}%"
+        query = query.filter(or_(JobOpportunity.title.ilike(pattern),
+                                 JobOpportunity.company_name.ilike(pattern),
+                                 JobOpportunity.description.ilike(pattern)))
+    if country:
+        query = query.filter(JobOpportunity.country.ilike(f"%{country}%"))
+    if location:
+        query = query.filter(JobOpportunity.location.ilike(f"%{location}%"))
+    total = query.count()
+    per_page = 30
+    page = max(1, request.args.get("page", 1, type=int) or 1)
+    pages = max(1, (total + per_page - 1) // per_page)
+    page = min(page, pages)
+    jobs = query.order_by(JobOpportunity.published_at.desc().nullslast(),
+                          JobOpportunity.created_at.desc()).offset((page - 1) * per_page).limit(per_page).all()
+    countries = [row[0] for row in db.session.query(JobOpportunity.country)
+                 .filter_by(is_active=True).distinct().order_by(JobOpportunity.country).limit(80).all()]
+    next_url = request.path + (("?" + request.query_string.decode("utf-8", "ignore"))
+                               if request.query_string else "")
+    return render_template("career/jobs_public.html", jobs=jobs, total=total,
+                           page=page, pages=pages, term=term, country=country,
+                           location=location, countries=countries, next_url=next_url)
+
 @dashboard_bp.route("/career/jobs")
 @login_required
 def job_discovery():

@@ -171,3 +171,12 @@ Production deployment target: Ubuntu VPS at `https://cvforge.site`. See `VPS_DEP
 
 ## Sprint 008: Personalised Job Alerts
 See `SPRINT_008_JOB_ALERTS.md` for saved searches, migration and Ubuntu deployment steps.
+
+
+## Career discovery and refreshed CV design studio
+
+The public `/jobs` directory lets visitors browse vacancy listings and open job details without first creating an account. Each job detail page offers optional preparation links for CV-to-job matching, CV creation, cover letters and interview practice, while the original employer application link remains available without a CVForge purchase. Job listings continue to depend on configured, approved RSS/Atom sources.
+
+The `/templates/` gallery includes searchable designs with generated PDF previews. The template picker uses the same previews. `flask seed-templates` adds missing layouts and refreshes only known original default accent colours; administrator-customised colours are preserved. `python tools/build_thumbnails.py` regenerates the previews after a PDF layout change.
+
+For online application portals, recommend a clean single-column design as the default. Two-column/sidebar designs remain available for users who prefer a more visual CV and for direct sharing with recruiters.

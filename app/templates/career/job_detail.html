@@ -20,38 +20,107 @@
 </script>
 {% endblock %}
 {% block body %}
-<div class="cvf-career-refresh">
-<header class="bg-white border-b border-gray-200">
-  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
-    <a href="{{ url_for('main.index') }}" class="font-extrabold text-xl tracking-tight text-slate-900">CVForge<span class="text-blue-600">.</span></a>
-    <nav class="flex items-center gap-3 text-sm font-semibold">
-      <a href="{{ url_for('dashboard.job_discovery') }}" class="text-gray-600 hover:text-blue-700">All jobs</a>
-      {% if current_user.is_authenticated %}<a href="{{ url_for('dashboard.index') }}" class="text-gray-600 hover:text-blue-700">Dashboard</a>{% else %}<a href="{{ url_for('auth.login') }}" class="text-gray-600 hover:text-blue-700">Log in</a>{% endif %}
-    </nav>
-  </div>
-</header>
-<main id="main-content" class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
-  <a href="{{ url_for('dashboard.job_discovery') }}" class="text-sm font-semibold text-blue-700">← Back to job search</a>
-  <article class="mt-5 bg-white border border-gray-200 rounded-2xl p-6 sm:p-8">
-    <p class="text-xs font-bold uppercase tracking-wider text-blue-700">{{ job.source_name }} · {{ job.country }}</p>
-    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-3">{{ job.title }}</h1>
-    <p class="text-base text-gray-600 mt-2">{{ job.company_name }}{% if job.location %} · {{ job.location }}{% endif %}{% if job.employment_type %} · {{ job.employment_type }}{% endif %}</p>
-    {% if job.published_at %}<p class="text-sm text-gray-500 mt-2">Published <time datetime="{{ job.published_at.isoformat() }}">{{ job.published_at.strftime('%d %B %Y') }}</time></p>{% endif %}
-    <div class="flex flex-wrap gap-3 mt-6">
-      <a href="{{ job.url }}" target="_blank" rel="nofollow noopener noreferrer" class="rounded-xl bg-blue-600 text-white font-semibold px-5 py-3">View original listing and apply ↗</a>
-      {% if current_user.is_authenticated %}
-        <form method="POST" action="{{ url_for('dashboard.save_discovered_job', job_id=job.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="rounded-xl border border-gray-300 px-5 py-3 font-semibold">Save opportunity</button></form>
-        <a href="{{ url_for('dashboard.career_match', job_id=job.id) }}" class="rounded-xl bg-indigo-50 text-indigo-700 px-5 py-3 font-semibold">Match my CV</a>
-      {% else %}
-        <a href="{{ url_for('auth.login', next=url_for('dashboard.public_job_detail', job_id=job.id)) }}" class="rounded-xl border border-gray-300 px-5 py-3 font-semibold">Log in to save or match your CV</a>
-      {% endif %}
+<div class="min-h-screen bg-slate-50">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+      <a href="{{ url_for('main.index') }}" class="font-extrabold text-xl tracking-tight text-slate-900">CVForge<span class="text-blue-600">.</span></a>
+      <nav class="flex items-center gap-4 text-sm font-semibold">
+        <a href="{{ url_for('dashboard.job_discovery') if current_user.is_authenticated else url_for('main.index') }}" class="text-slate-600 hover:text-blue-700">Find jobs</a>
+        {% if current_user.is_authenticated %}<a href="{{ url_for('dashboard.index') }}" class="text-slate-600 hover:text-blue-700">Dashboard</a>{% else %}<a href="{{ url_for('auth.login') }}" class="text-slate-600 hover:text-blue-700">Sign in</a>{% endif %}
+      </nav>
     </div>
-    <div class="border-t border-gray-100 mt-7 pt-6">
-      <h2 class="text-xl font-bold text-slate-900 mb-4">Job description</h2>
-      <div class="prose prose-slate max-w-none text-gray-700 whitespace-pre-line">{{ job.description|striptags }}</div>
+  </header>
+
+  <main id="main-content" class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+    <a href="{{ url_for('dashboard.job_discovery') if current_user.is_authenticated else url_for('main.index') }}" class="text-sm font-semibold text-blue-700">← Back to opportunities</a>
+    <div class="grid lg:grid-cols-3 gap-6 mt-5">
+      <article class="lg:col-span-2 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm">
+        <div class="flex flex-wrap gap-2 text-xs font-bold uppercase tracking-wide text-blue-700">
+          <span>{{ job.source_name }}</span><span class="text-slate-300">•</span><span>{{ job.country }}</span>
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 mt-3">{{ job.title }}</h1>
+        <p class="text-lg text-slate-600 mt-2">{{ job.company_name }}{% if job.location %} · {{ job.location }}{% endif %}{% if job.employment_type %} · {{ job.employment_type }}{% endif %}</p>
+        <div class="flex flex-wrap gap-2 mt-5 text-xs text-slate-600">
+          {% if job.employment_level %}<span class="rounded-full bg-slate-100 px-3 py-1.5">{{ job.employment_level }}</span>{% endif %}
+          {% if job.work_mode %}<span class="rounded-full bg-slate-100 px-3 py-1.5">{{ job.work_mode }}</span>{% endif %}
+          {% if job.published_at %}<span class="rounded-full bg-slate-100 px-3 py-1.5">Published {{ job.published_at.strftime('%d %b %Y') }}</span>{% endif %}
+        </div>
+
+        <section class="mt-8 rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 p-6 text-white">
+          <p class="text-xs font-bold uppercase tracking-[.18em] text-blue-200">Your next career move</p>
+          <h2 class="text-2xl sm:text-3xl font-extrabold mt-2">Put your best application forward.</h2>
+          <p class="text-sm text-slate-200 mt-2 max-w-2xl">Get practical support tailored to this opportunity — from understanding how your CV fits to preparing a thoughtful application.</p>
+          <button type="button" onclick="document.getElementById('application-support').scrollIntoView({behavior:'smooth'});" class="mt-5 inline-flex items-center justify-center rounded-xl bg-white px-5 py-3 text-sm font-bold text-slate-950 hover:bg-blue-50">Explore application support <span class="ml-2">→</span></button>
+        </section>
+
+        <section id="application-support" class="mt-7 space-y-4">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-blue-700">CVForge application studio</p>
+            <h2 class="text-xl font-bold text-slate-950 mt-1">A little preparation can make your application clearer.</h2>
+            <p class="text-sm text-slate-500 mt-1">Choose the support that fits where you are in your job search.</p>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-800">Start here · Free preview</span>
+              <h3 class="font-bold text-slate-900 text-lg mt-2">See how your CV fits this role</h3>
+              <p class="text-sm text-slate-600 mt-2">Identify relevant experience, matching skills and areas you may want to explain more clearly.</p>
+              {% if current_user.is_authenticated %}
+                <a href="{{ url_for('dashboard.career_match', job_id=job.id) }}" class="mt-4 inline-flex rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">Check my CV match →</a>
+              {% else %}
+                <a href="{{ url_for('auth.login', next=url_for('dashboard.career_match', job_id=job.id)) }}" class="mt-4 inline-flex rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">Sign in to check my match →</a>
+              {% endif %}
+            </div>
+            <div class="rounded-2xl border border-blue-200 bg-blue-50/60 p-5">
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-800">CV improvement</span>
+              <h3 class="font-bold text-slate-900 text-lg mt-2">Present your experience with confidence</h3>
+              <p class="text-sm text-slate-600 mt-2">Build or refine a professional CV that highlights the experience and skills you genuinely bring.</p>
+              {% if current_user.is_authenticated %}
+                <a href="{{ url_for('cv.new_cv') }}" class="mt-4 inline-flex rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-800">Improve my CV →</a>
+              {% else %}
+                <a href="{{ url_for('auth.register', next=url_for('cv.new_cv')) }}" class="mt-4 inline-flex rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-800">Create my CV →</a>
+              {% endif %}
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-white p-5">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Cover letter</span>
+              <h3 class="font-bold text-slate-900 text-lg mt-2">Make your introduction count</h3>
+              <p class="text-sm text-slate-600 mt-2">Create a focused introduction that connects your background to the role's responsibilities.</p>
+              {% if current_user.is_authenticated %}
+                <a href="{{ url_for('cover_letter.new_letter') }}" class="mt-4 inline-flex rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-50">Create a cover letter →</a>
+              {% else %}
+                <a href="{{ url_for('auth.login', next=url_for('cover_letter.new_letter')) }}" class="mt-4 inline-flex rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-50">Prepare a cover letter →</a>
+              {% endif %}
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-white p-5">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Interview preparation</span>
+              <h3 class="font-bold text-slate-900 text-lg mt-2">Feel ready for the conversation</h3>
+              <p class="text-sm text-slate-600 mt-2">Review practice questions based on the role and prepare examples that demonstrate your strengths.</p>
+              <a href="{{ url_for('dashboard.interview_prep', job_id=job.id) }}" class="mt-4 inline-flex rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-50">Explore interview practice →</a>
+            </div>
+          </div>
+        </section>
+
+        <div class="border-t border-slate-100 mt-8 pt-7">
+          <h2 class="text-xl font-bold text-slate-950 mb-4">Job description</h2>
+          <div class="prose prose-slate max-w-none text-slate-700 whitespace-pre-line">{{ job.description|striptags }}</div>
+        </div>
+        <p class="text-xs text-slate-500 border-t border-slate-100 mt-7 pt-5">Vacancy information is provided by {{ job.source_name }}. Check the original publisher's website for the latest details, eligibility requirements, closing date and application instructions. CVForge cannot guarantee that this vacancy remains open.</p>
+      </article>
+
+      <aside class="space-y-4">
+        <div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm sticky top-5">
+          <span class="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">Application access is free</span>
+          <h2 class="text-xl font-bold text-slate-950 mt-3">Ready to apply?</h2>
+          <p class="text-sm text-slate-600 mt-2">When you're ready, continue to the original listing and follow the employer's application instructions.</p>
+          <a href="{{ job.url }}" target="_blank" rel="nofollow noopener noreferrer" class="mt-5 flex w-full items-center justify-center rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white hover:bg-emerald-700">Continue to employer application ↗</a>
+          {% if current_user.is_authenticated %}
+            <form method="POST" action="{{ url_for('dashboard.save_discovered_job', job_id=job.id) }}" class="mt-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="w-full rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Save this opportunity</button></form>
+          {% else %}
+            <a href="{{ url_for('auth.login', next=url_for('dashboard.public_job_detail', job_id=job.id)) }}" class="mt-3 flex w-full items-center justify-center rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Sign in to save this job</a>
+          {% endif %}
+          <p class="text-xs text-slate-400 mt-4 text-center">CVForge preparation tools are optional. You can apply directly without buying a service.</p>
+        </div>
+      </aside>
     </div>
-    <p class="text-xs text-gray-500 border-t border-gray-100 mt-7 pt-5">Vacancy information is provided by {{ job.source_name }}. Check the original publisher's website for the latest details, eligibility requirements, closing date and application instructions. CVForge cannot guarantee that this vacancy remains open.</p>
-  </article>
-</main>
+  </main>
 </div>
 {% endblock %}

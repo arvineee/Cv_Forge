@@ -29,41 +29,53 @@ from reportlab.platypus.flowables import Flowable
 # ─────────────────────────────────────────────────────────────
 
 THEMES: Dict[str, Dict] = {
-    "modern":     {"accent": "#2563eb", "header_bg": "#1e3a5f", "header_fg": "#ffffff"},
-    "classic":    {"accent": "#1e3a5f", "header_bg": "#1e3a5f", "header_fg": "#ffffff"},
-    "minimal":    {"accent": "#374151", "header_bg": "#374151", "header_fg": "#ffffff"},
-    "teal":       {"accent": "#0d9488", "header_bg": "#0d9488", "header_fg": "#ffffff"},
-    "executive":  {"accent": "#111827", "header_bg": "#111827", "header_fg": "#ffffff"},
-    "emerald":    {"accent": "#059669", "header_bg": "#059669", "header_fg": "#ffffff"},
-    "purple":     {"accent": "#7c3aed", "header_bg": "#7c3aed", "header_fg": "#ffffff"},
-    "rose":       {"accent": "#e11d48", "header_bg": "#e11d48", "header_fg": "#ffffff"},
-    "navy":       {"accent": "#1e40af", "header_bg": "#1e40af", "header_fg": "#ffffff"},
-    "terracotta": {"accent": "#b45309", "header_bg": "#b45309", "header_fg": "#ffffff"},
+    "modern":     {"accent": "#315A78", "header_bg": "#203B53", "header_fg": "#ffffff"},
+    "classic":    {"accent": "#29465E", "header_bg": "#29465E", "header_fg": "#ffffff"},
+    "minimal":    {"accent": "#475569", "header_bg": "#334155", "header_fg": "#ffffff"},
+    "teal":       {"accent": "#397C78", "header_bg": "#285C59", "header_fg": "#ffffff"},
+    "executive":  {"accent": "#273444", "header_bg": "#202B38", "header_fg": "#ffffff"},
+    "emerald":    {"accent": "#39745F", "header_bg": "#315F50", "header_fg": "#ffffff"},
+    "purple":     {"accent": "#625B78", "header_bg": "#4D4963", "header_fg": "#ffffff"},
+    "rose":       {"accent": "#95616B", "header_bg": "#754C56", "header_fg": "#ffffff"},
+    "navy":       {"accent": "#31536F", "header_bg": "#233E56", "header_fg": "#ffffff"},
+    "terracotta": {"accent": "#9A684C", "header_bg": "#79513D", "header_fg": "#ffffff"},
     # Layout themes (no filled banner). header_style: banner | plain | centred
     # section_style: bar | rule | band
-    "centred":    {"accent": "#1e3a5f", "header_bg": "#ffffff", "header_fg": "#111827",
+    "centred":    {"accent": "#29465E", "header_bg": "#ffffff", "header_fg": "#111827",
                    "name_color": "#111827", "header_style": "centred", "section_style": "rule"},
-    "bands":      {"accent": "#1e3a5f", "header_bg": "#ffffff", "header_fg": "#111827",
+    "bands":      {"accent": "#315A78", "header_bg": "#ffffff", "header_fg": "#111827",
                    "name_color": "#111827", "header_style": "plain", "section_style": "band"},
     # Sidebar layouts: coloured left column, main column on the right
-    "sidebar-navy":  {"accent": "#1e3a5f", "header_bg": "#1e3a5f", "header_fg": "#ffffff",
-                      "name_color": "#111827", "header_style": "sidebar", "section_style": "rule",
-                      "sidebar_bg": "#1e3a5f", "sidebar_fg": "#ffffff"},
-    "sidebar-slate": {"accent": "#334155", "header_bg": "#334155", "header_fg": "#ffffff",
-                      "name_color": "#0f172a", "header_style": "sidebar", "section_style": "rule",
-                      "sidebar_bg": "#334155", "sidebar_fg": "#ffffff"},
+    "sidebar-navy":  {"accent": "#31536F", "header_bg": "#EAF0F4", "header_fg": "#263B4D",
+                      "name_color": "#172B3A", "header_style": "sidebar", "section_style": "rule",
+                      "sidebar_bg": "#EAF0F4", "sidebar_fg": "#263B4D"},
+    "sidebar-slate": {"accent": "#526174", "header_bg": "#EEF1F4", "header_fg": "#334155",
+                      "name_color": "#1E293B", "header_style": "sidebar", "section_style": "rule",
+                      "sidebar_bg": "#EEF1F4", "sidebar_fg": "#334155"},
     # Header-band layouts: full-width coloured band at the top, single column below
-    "header-band-burgundy": {"accent": "#7f1d1d", "header_bg": "#7f1d1d", "header_fg": "#ffffff",
+    "header-band-burgundy": {"accent": "#81545C", "header_bg": "#81545C", "header_fg": "#ffffff",
                              "name_color": "#ffffff", "header_style": "band", "section_style": "bar"},
-    "header-band-forest":   {"accent": "#14532d", "header_bg": "#14532d", "header_fg": "#ffffff",
+    "header-band-forest":   {"accent": "#315F50", "header_bg": "#315F50", "header_fg": "#ffffff",
                              "name_color": "#ffffff", "header_style": "band", "section_style": "bar"},
     # Timeline layouts: plain header, experience and education on a vertical timeline
-    "timeline-teal":   {"accent": "#0f766e", "header_bg": "#0f766e", "header_fg": "#ffffff",
+    "timeline-teal":   {"accent": "#397C78", "header_bg": "#397C78", "header_fg": "#ffffff",
                         "name_color": "#111827", "header_style": "plain", "section_style": "rule",
                         "timeline": True},
-    "timeline-indigo": {"accent": "#4338ca", "header_bg": "#4338ca", "header_fg": "#ffffff",
+    "timeline-indigo": {"accent": "#58627D", "header_bg": "#58627D", "header_fg": "#ffffff",
                         "name_color": "#111827", "header_style": "plain", "section_style": "rule",
                         "timeline": True},
+    # New sample-inspired sidebar and header layouts.
+    "sidebar-amber": {"accent": "#A8793F", "header_bg": "#F3EBDD", "header_fg": "#453B30",
+                      "name_color": "#111827", "header_style": "sidebar", "section_style": "rule",
+                      "sidebar_bg": "#F3EBDD", "sidebar_fg": "#453B30"},
+    "sidebar-emerald": {"accent": "#477665", "header_bg": "#E8F0EC", "header_fg": "#29473D",
+                        "name_color": "#111827", "header_style": "sidebar", "section_style": "rule",
+                        "sidebar_bg": "#E8F0EC", "sidebar_fg": "#29473D"},
+    "sidebar-midnight": {"accent": "#35536A", "header_bg": "#233A4D", "header_fg": "#ffffff",
+                         "name_color": "#111827", "header_style": "sidebar", "section_style": "rule",
+                         "sidebar_bg": "#233A4D", "sidebar_fg": "#ffffff"},
+    "header-band-charcoal": {"accent": "#34404D", "header_bg": "#34404D", "header_fg": "#ffffff",
+                             "name_color": "#ffffff", "header_style": "band", "section_style": "rule"},
 }
 
 # Map Template.slug → theme name
@@ -88,6 +100,10 @@ SLUG_TO_THEME = {
     "header-band-forest": "header-band-forest",
     "timeline-teal": "timeline-teal",
     "timeline-indigo": "timeline-indigo",
+    "sidebar-amber": "sidebar-amber",
+    "sidebar-emerald": "sidebar-emerald",
+    "sidebar-midnight": "sidebar-midnight",
+    "header-band-charcoal": "header-band-charcoal",
 }
 
 
@@ -246,13 +262,13 @@ def _build_styles(theme: Dict) -> Dict:
             textColor=header_fg, leading=28, spaceAfter=2),
         "header_title": ParagraphStyle("header_title",
             fontName="Helvetica", fontSize=13,
-            textColor=colors.HexColor("#bfdbfe"), leading=18, spaceAfter=0),
+            textColor=colors.HexColor("#E4EDF4"), leading=18, spaceAfter=0),
         "header_contact": ParagraphStyle("header_contact",
             fontName="Helvetica", fontSize=9,
             textColor=header_fg, leading=13),
         "section_heading": ParagraphStyle("section_heading",
-            fontName="Helvetica-Bold", fontSize=11,
-            textColor=accent, leading=14, spaceBefore=10, spaceAfter=2,
+            fontName="Helvetica-Bold", fontSize=10.5,
+            textColor=accent, leading=13.5, spaceBefore=12, spaceAfter=4,
             textTransform="uppercase", tracking=0.5),
         "skill_group_heading": ParagraphStyle("skill_group_heading",
             fontName="Helvetica-Bold", fontSize=9,
@@ -271,8 +287,8 @@ def _build_styles(theme: Dict) -> Dict:
             textColor=gray, leading=13, leftIndent=12,
             bulletIndent=2, bulletText="•", spaceBefore=1),
         "body": ParagraphStyle("body",
-            fontName="Helvetica", fontSize=9.5,
-            textColor=gray, leading=14, alignment=TA_JUSTIFY),
+            fontName="Helvetica", fontSize=9.4,
+            textColor=gray, leading=14, alignment=TA_LEFT),
         "degree": ParagraphStyle("degree",
             fontName="Helvetica-Bold", fontSize=9.5,
             textColor=dark, leading=12),
@@ -909,7 +925,7 @@ class PDFService:
         name_color = _hex_to_color(self.theme.get("name_color", "#111827"))
 
         page_w, page_h = A4
-        sidebar_w = 2.35 * inch
+        sidebar_w = 2.25 * inch
         frame_y = 0.6 * inch
         frame_h = page_h - 1.2 * inch
         main_x = sidebar_w + 0.35 * inch
@@ -991,8 +1007,8 @@ class PDFService:
             moved_to_main = _build_skills(d, styles, accent) + _build_languages(d, styles, accent)
 
         # Main column (right): name, then the same builders as other layouts
-        name_style = ParagraphStyle("sb_name", fontName="Helvetica-Bold", fontSize=24,
-                                    textColor=name_color, leading=28)
+        name_style = ParagraphStyle("sb_name", fontName="Helvetica-Bold", fontSize=22,
+                                    textColor=name_color, leading=26)
         title_style = ParagraphStyle("sb_title", fontName="Helvetica", fontSize=12,
                                      textColor=accent, leading=16, spaceBefore=2)
         main = [Paragraph(_esc(d["name"]), name_style)]

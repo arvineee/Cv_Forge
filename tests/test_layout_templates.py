@@ -57,6 +57,12 @@ class CatalogConsistency(unittest.TestCase):
         slugs = [t["slug"] for t in catalog.LAYOUT_TEMPLATES]
         self.assertEqual(len(slugs), len(set(slugs)))
 
+    def test_default_palette_refresh_only_targets_known_legacy_colours(self):
+        self.assertIn("classic-navy", catalog.DEFAULT_PALETTE_REFRESH)
+        self.assertEqual(catalog.DEFAULT_PALETTE_REFRESH["classic-navy"], ("#1e3a5f", "#31536F"))
+        for old_colour, new_colour in catalog.DEFAULT_PALETTE_REFRESH.values():
+            self.assertNotEqual(old_colour.lower(), new_colour.lower())
+
 
 class PreviewImages(unittest.TestCase):
     """Every template has a gallery preview, so no card is left blank."""
@@ -70,9 +76,7 @@ class PreviewImages(unittest.TestCase):
 
 
 class LayoutRendering(unittest.TestCase):
-    LAYOUTS = ["modern", "centred", "bands", "sidebar-navy", "sidebar-slate",
-               "header-band-burgundy", "header-band-forest",
-               "timeline-teal", "timeline-indigo"]
+    LAYOUTS = sorted(set(pdf.SLUG_TO_THEME.values()))
 
     def _render(self, theme, data):
         path = pdf.PDFService(theme=theme).generate_from_dict(data)
@@ -101,7 +105,8 @@ class LayoutRendering(unittest.TestCase):
     def test_many_skills_do_not_crash_sidebar(self):
         data = _sample(2)
         data["skills"] = [f"Skill number {i}" for i in range(60)]
-        for theme in ["sidebar-navy", "sidebar-slate"]:
+        for theme in ["sidebar-navy", "sidebar-slate", "sidebar-amber",
+                      "sidebar-emerald", "sidebar-midnight"]:
             with self.subTest(theme=theme):
                 self._render(theme, data)
 
