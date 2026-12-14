@@ -58,6 +58,9 @@ def index():
     }
     applications = (JobApplication.query.filter_by(user_id=current_user.id)
                     .order_by(JobApplication.updated_at.desc()).limit(8).all())
+    latest_vacancies = (JobOpportunity.query.filter_by(is_active=True)
+                        .order_by(JobOpportunity.published_at.desc().nullslast(), JobOpportunity.created_at.desc())
+                        .limit(5).all())
     return render_template("dashboard/index.html",
                            now_utc=datetime.utcnow(),
                            resumes=resumes,
@@ -72,6 +75,7 @@ def index():
                            completed_cv_ids=completed_cv_ids,
                            first_downloaded_cv_ids=first_downloaded_cv_ids,
                            applications=applications,
+                           latest_vacancies=latest_vacancies,
                            allow_public_link=_plan_allows_public_link())
 
 
@@ -261,6 +265,8 @@ def interview_prep(job_id):
 @dashboard_bp.route("/career/jobs")
 def public_job_discovery():
     """Public job search: visitors can browse vacancies before creating an account."""
+    if current_user.is_authenticated:
+        return redirect(url_for("dashboard.job_discovery", **request.args))
     term = (request.args.get("q") or "").strip()[:100]
     country = (request.args.get("country") or "").strip()[:80]
     location = (request.args.get("location") or "").strip()[:100]
@@ -277,12 +283,11 @@ def public_job_discovery():
     if location:
         query = query.filter(JobOpportunity.location.ilike(f"%{location}%"))
     total = query.count()
-    per_page = 30
-    page = max(1, request.args.get("page", 1, type=int) or 1)
-    pages = max(1, (total + per_page - 1) // per_page)
-    page = min(page, pages)
+    per_page = 6
+    page = 1
+    pages = 1
     jobs = query.order_by(JobOpportunity.published_at.desc().nullslast(),
-                          JobOpportunity.created_at.desc()).offset((page - 1) * per_page).limit(per_page).all()
+                          JobOpportunity.created_at.desc()).limit(per_page).all()
     countries = [row[0] for row in db.session.query(JobOpportunity.country)
                  .filter_by(is_active=True).distinct().order_by(JobOpportunity.country).limit(80).all()]
     next_url = request.path + (("?" + request.query_string.decode("utf-8", "ignore"))
