@@ -56,6 +56,8 @@ def index():
             user_id=current_user.id, action="cv_first_download", resource_type="resume"
         ).all()
     }
+    applications = (JobApplication.query.filter_by(user_id=current_user.id)
+                    .order_by(JobApplication.updated_at.desc()).limit(8).all())
     return render_template("dashboard/index.html",
                            now_utc=datetime.utcnow(),
                            resumes=resumes,
@@ -69,6 +71,7 @@ def index():
                            lowest_plan=lowest_plan,
                            completed_cv_ids=completed_cv_ids,
                            first_downloaded_cv_ids=first_downloaded_cv_ids,
+                           applications=applications,
                            allow_public_link=_plan_allows_public_link())
 
 
@@ -241,6 +244,7 @@ def interview_prep(job_id):
 
 
 @dashboard_bp.route("/jobs")
+@dashboard_bp.route("/career/jobs")
 def public_job_discovery():
     """Public job search: visitors can browse vacancies before creating an account."""
     term = (request.args.get("q") or "").strip()[:100]
@@ -273,7 +277,7 @@ def public_job_discovery():
                            page=page, pages=pages, term=term, country=country,
                            location=location, countries=countries, next_url=next_url)
 
-@dashboard_bp.route("/career/jobs")
+@dashboard_bp.route("/career/jobs/personalized")
 @login_required
 def job_discovery():
     term = (request.args.get("q") or "").strip()[:100]
