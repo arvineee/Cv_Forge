@@ -266,7 +266,7 @@ def interview_prep(job_id):
 def public_job_discovery():
     """Public job search: visitors can browse vacancies before creating an account."""
     if current_user.is_authenticated:
-        return redirect(url_for("dashboard.job_discovery", **request.args))
+        return job_discovery()
     term = (request.args.get("q") or "").strip()[:100]
     country = (request.args.get("country") or "").strip()[:80]
     location = (request.args.get("location") or "").strip()[:100]
