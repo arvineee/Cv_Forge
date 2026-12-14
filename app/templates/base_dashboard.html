@@ -35,6 +35,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="{{ icon_path }}"/>
         </svg>
         {{ label }}
+        {% if endpoint == "dashboard.job_alerts" %}<span class="side-count" aria-label="{{ unread_job_notification_count|default(0) }} unread notifications">{{ unread_job_notification_count|default(0) }}</span>{% endif %}
       </a>
       {% endfor %}
 
