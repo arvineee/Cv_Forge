@@ -4,7 +4,7 @@ from flask_login import login_required, current_user
 from datetime import date, datetime
 from urllib.parse import urlparse
 from sqlalchemy import or_
-from app.models import db, Resume, CoverLetter, ATSReport, AIUsage, Profile, UserSettings, PricingPlan, ActivityLog, JobApplication, JobMatch, JobOpportunity, JobAlertPreference, JobAlertDelivery, Notification
+from app.models import db, Resume, CoverLetter, ATSReport, AIUsage, Profile, UserSettings, PricingPlan, ActivityLog, JobApplication, JobMatch, JobOpportunity, JobAlertPreference, JobAlertDelivery, Notification, PageVisit
 
 dashboard_bp = Blueprint("dashboard", __name__)
 
@@ -105,6 +105,20 @@ def update_profile():
         db.session.add(settings)
     settings.email_newsletter = "email_newsletter" in request.form
     settings.allow_analytics = "allow_analytics" in request.form
+
+    if not settings.allow_analytics:
+        # Honour analytics unlinking retroactively: keep only the signup
+        # method needed for aggregate reporting, and detach visit rows.
+        registrations = ActivityLog.query.filter_by(
+            user_id=current_user.id, action="register"
+        ).all()
+        for event in registrations:
+            details = event.details if isinstance(event.details, dict) else {}
+            event.details = {"method": details["method"]} if details.get("method") else {}
+        PageVisit.query.filter_by(user_id=current_user.id).update(
+            {PageVisit.user_id: None, PageVisit.session_id: None},
+            synchronize_session=False,
+        )
 
     db.session.commit()
     flash("Profile updated.", "success")
