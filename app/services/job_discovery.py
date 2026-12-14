@@ -153,6 +153,21 @@ def _load_env_feed_config():
     return [item for item in feeds if isinstance(item, dict)], allowed
 
 
+
+def _load_feed_config():
+    """Return the active source catalogue, preferring DB records over legacy env entries."""
+    sources = JobFeedSource.query.filter_by(is_active=True).order_by(JobFeedSource.id).all()
+    if sources:
+        feeds = [{
+            "name": source.name, "url": source.url, "country": source.country,
+            "location": source.location, "employment_type": source.employment_type,
+            "profession": getattr(source, "profession", None),
+        } for source in sources]
+        allowed = {urlparse(source.url).hostname.lower() for source in sources
+                   if urlparse(source.url).hostname}
+        return feeds, allowed
+    return _load_env_feed_config()
+
 def _allowed_domains():
     _, configured = _load_env_feed_config()
     for source in JobFeedSource.query.filter_by(is_active=True).all():

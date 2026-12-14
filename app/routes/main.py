@@ -1,5 +1,5 @@
 """CVForge AI - Main / Public Blueprint"""
-from flask import Blueprint, render_template, abort, url_for
+from flask import Blueprint, render_template, abort, url_for, jsonify
 from app.models import Resume, PricingPlan
 from app.routes.seo import site_base_url
 from app.services.pricing import annotate_plans, banner_offer
@@ -20,6 +20,23 @@ def index():
     )
     return render_template("landing.html", plans=plans, faqs=site_content.LANDING_FAQS,
                            jsonld=jsonld)
+
+
+@main_bp.route("/manifest.webmanifest")
+def web_manifest():
+    """Small PWA manifest served from the root URL expected by browsers."""
+    return jsonify({
+        "name": "CVForge",
+        "short_name": "CVForge",
+        "start_url": "/",
+        "display": "standalone",
+        "background_color": "#ffffff",
+        "theme_color": "#082c4e",
+        "icons": [
+            {"src": url_for("static", filename="icon-192.png"), "sizes": "192x192", "type": "image/png"},
+            {"src": url_for("static", filename="icon-512.png"), "sizes": "512x512", "type": "image/png"}
+        ]
+    })
 
 
 @main_bp.route("/about")

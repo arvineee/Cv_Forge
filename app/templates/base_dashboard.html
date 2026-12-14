@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block robots %}noindex, nofollow{% endblock %}
 {% block body %}
 <div class="min-h-screen flex" x-data="{sidebarOpen: false}" @keydown.escape.window="sidebarOpen = false">
 
@@ -27,13 +28,14 @@
         ('dashboard.profile',   'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z', 'Profile'),
       ] %}
       {% for endpoint, icon_path, label in nav %}
-      <a href="{{ url_for(endpoint) }}"
+      <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}
          class="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-lg text-sm font-medium transition-colors
          {% if request.endpoint == endpoint %}bg-blue-600 text-white{% else %}text-gray-400 hover:bg-gray-800 hover:text-white{% endif %}">
         <svg class="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
           <path stroke-linecap="round" stroke-linejoin="round" d="{{ icon_path }}"/>
         </svg>
         {{ label }}
+        {% if endpoint == "dashboard.job_alerts" %}<span class="side-count" aria-label="{{ unread_job_notification_count|default(0) }} unread notifications">{{ unread_job_notification_count|default(0) }}</span>{% endif %}
       </a>
       {% endfor %}
 
@@ -170,7 +172,7 @@
     </div>
 
     <!-- Page content -->
-    <main class="flex-1 p-4 pb-28 lg:p-8 lg:pb-8 min-w-0">
+    <main id="main-content" class="flex-1 p-4 pb-28 lg:p-8 lg:pb-8 min-w-0">
       {% if session.get('impersonator_id') %}
       <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
         <span>You are viewing the site as <strong>{{ current_user.email }}</strong>. Changes you make are made on their account.</span>

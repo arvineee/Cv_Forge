@@ -46,14 +46,14 @@ THEMES: Dict[str, Dict] = {
     "bands":      {"accent": "#315A78", "header_bg": "#ffffff", "header_fg": "#111827",
                    "name_color": "#111827", "header_style": "plain", "section_style": "band"},
     # Sidebar layouts: coloured left column, main column on the right
-    "sidebar-navy":  {"accent": "#31536F", "header_bg": "#EAF0F4", "header_fg": "#263B4D",
+    "sidebar-navy":  {"accent": "#1E3A5F", "header_bg": "#EAF0F4", "header_fg": "#263B4D",
                       "name_color": "#172B3A", "header_style": "sidebar", "section_style": "rule",
                       "sidebar_bg": "#EAF0F4", "sidebar_fg": "#263B4D"},
     "sidebar-slate": {"accent": "#526174", "header_bg": "#EEF1F4", "header_fg": "#334155",
                       "name_color": "#1E293B", "header_style": "sidebar", "section_style": "rule",
                       "sidebar_bg": "#EEF1F4", "sidebar_fg": "#334155"},
     # Header-band layouts: full-width coloured band at the top, single column below
-    "header-band-burgundy": {"accent": "#81545C", "header_bg": "#81545C", "header_fg": "#ffffff",
+    "header-band-burgundy": {"accent": "#7F1D1D", "header_bg": "#7F1D1D", "header_fg": "#ffffff",
                              "name_color": "#ffffff", "header_style": "band", "section_style": "bar"},
     "header-band-forest":   {"accent": "#315F50", "header_bg": "#315F50", "header_fg": "#ffffff",
                              "name_color": "#ffffff", "header_style": "band", "section_style": "bar"},

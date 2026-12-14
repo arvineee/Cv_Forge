@@ -4,7 +4,7 @@ from flask_login import login_required, current_user
 from datetime import date, datetime
 from urllib.parse import urlparse
 from sqlalchemy import or_
-from app.models import db, Resume, CoverLetter, ATSReport, AIUsage, Profile, PricingPlan, ActivityLog, JobApplication, JobMatch, JobOpportunity, JobAlertPreference, JobAlertDelivery, Notification
+from app.models import db, Resume, CoverLetter, ATSReport, AIUsage, Profile, UserSettings, PricingPlan, ActivityLog, JobApplication, JobMatch, JobOpportunity, JobAlertPreference, JobAlertDelivery, Notification, PageVisit
 
 dashboard_bp = Blueprint("dashboard", __name__)
 
@@ -56,6 +56,14 @@ def index():
             user_id=current_user.id, action="cv_first_download", resource_type="resume"
         ).all()
     }
+    applications = (JobApplication.query.filter_by(user_id=current_user.id)
+                    .order_by(JobApplication.updated_at.desc()).limit(8).all())
+    latest_vacancies = (JobOpportunity.query.filter_by(is_active=True)
+                        .order_by(JobOpportunity.published_at.desc().nullslast(), JobOpportunity.created_at.desc())
+                        .limit(5).all())
+    unread_job_notification_count = Notification.query.filter_by(
+        user_id=current_user.id, is_read=False
+    ).count()
     return render_template("dashboard/index.html",
                            now_utc=datetime.utcnow(),
                            resumes=resumes,
@@ -69,6 +77,9 @@ def index():
                            lowest_plan=lowest_plan,
                            completed_cv_ids=completed_cv_ids,
                            first_downloaded_cv_ids=first_downloaded_cv_ids,
+                           applications=applications,
+                           latest_vacancies=latest_vacancies,
+                           unread_job_notification_count=unread_job_notification_count,
                            allow_public_link=_plan_allows_public_link())
 
 
@@ -95,6 +106,27 @@ def update_profile():
             val = request.form.get(field, "").strip()
             setattr(prof, field, val or None)
         db.session.add(prof)
+
+    settings = current_user.settings
+    if settings is None:
+        settings = UserSettings(user_id=current_user.id)
+        db.session.add(settings)
+    settings.email_newsletter = "email_newsletter" in request.form
+    settings.allow_analytics = "allow_analytics" in request.form
+
+    if not settings.allow_analytics:
+        # Honour analytics unlinking retroactively: keep only the signup
+        # method needed for aggregate reporting, and detach visit rows.
+        registrations = ActivityLog.query.filter_by(
+            user_id=current_user.id, action="register"
+        ).all()
+        for event in registrations:
+            details = event.details if isinstance(event.details, dict) else {}
+            event.details = {"method": details["method"]} if details.get("method") else {}
+        PageVisit.query.filter_by(user_id=current_user.id).update(
+            {PageVisit.user_id: None, PageVisit.session_id: None},
+            synchronize_session=False,
+        )
 
     db.session.commit()
     flash("Profile updated.", "success")
@@ -234,8 +266,11 @@ def interview_prep(job_id):
 
 
 @dashboard_bp.route("/jobs")
+@dashboard_bp.route("/career/jobs")
 def public_job_discovery():
     """Public job search: visitors can browse vacancies before creating an account."""
+    if current_user.is_authenticated:
+        return job_discovery()
     term = (request.args.get("q") or "").strip()[:100]
     country = (request.args.get("country") or "").strip()[:80]
     location = (request.args.get("location") or "").strip()[:100]
@@ -252,12 +287,11 @@ def public_job_discovery():
     if location:
         query = query.filter(JobOpportunity.location.ilike(f"%{location}%"))
     total = query.count()
-    per_page = 30
-    page = max(1, request.args.get("page", 1, type=int) or 1)
-    pages = max(1, (total + per_page - 1) // per_page)
-    page = min(page, pages)
+    per_page = 6
+    page = 1
+    pages = 1
     jobs = query.order_by(JobOpportunity.published_at.desc().nullslast(),
-                          JobOpportunity.created_at.desc()).offset((page - 1) * per_page).limit(per_page).all()
+                          JobOpportunity.created_at.desc()).limit(per_page).all()
     countries = [row[0] for row in db.session.query(JobOpportunity.country)
                  .filter_by(is_active=True).distinct().order_by(JobOpportunity.country).limit(80).all()]
     next_url = request.path + (("?" + request.query_string.decode("utf-8", "ignore"))
@@ -266,7 +300,7 @@ def public_job_discovery():
                            page=page, pages=pages, term=term, country=country,
                            location=location, countries=countries, next_url=next_url)
 
-@dashboard_bp.route("/career/jobs")
+@dashboard_bp.route("/career/jobs/personalized")
 @login_required
 def job_discovery():
     term = (request.args.get("q") or "").strip()[:100]
