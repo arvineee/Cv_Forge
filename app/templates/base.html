@@ -19,6 +19,7 @@
   <meta name="theme-color" content="#082c4e"/>
   <link rel="manifest" href="{{ url_for('main.web_manifest') }}"/>
   <meta name="google-site-verification" content="PTBfBlpvOOpZEUnjCPpjUN4pGJ6JABkbeH8BmkXlAno" />
+  <meta name="google-adsense-account" content="{{ config.get('ADSENSE_PUBLISHER_ID', '') }}"/>
 
   <!-- Favicon -->
   <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
