@@ -61,6 +61,9 @@ def index():
     latest_vacancies = (JobOpportunity.query.filter_by(is_active=True)
                         .order_by(JobOpportunity.published_at.desc().nullslast(), JobOpportunity.created_at.desc())
                         .limit(5).all())
+    unread_job_notification_count = Notification.query.filter_by(
+        user_id=current_user.id, is_read=False
+    ).count()
     return render_template("dashboard/index.html",
                            now_utc=datetime.utcnow(),
                            resumes=resumes,
@@ -76,6 +79,7 @@ def index():
                            first_downloaded_cv_ids=first_downloaded_cv_ids,
                            applications=applications,
                            latest_vacancies=latest_vacancies,
+                           unread_job_notification_count=unread_job_notification_count,
                            allow_public_link=_plan_allows_public_link())
 
 
