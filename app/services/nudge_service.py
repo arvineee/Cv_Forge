@@ -100,6 +100,7 @@ def send_pro_upgrade_nudges() -> dict:
             action_url="/billing/plans",
         ))
         user.settings.last_nudge_sent_at = utcnow()
+        user.settings.nudge_count = (user.settings.nudge_count or 0) + 1
         sent += 1
 
     db.session.commit()
