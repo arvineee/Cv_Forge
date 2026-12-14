@@ -367,6 +367,37 @@ def send_pro_nudge_email(user):
         current_app.logger.warning(f"Pro nudge email failed: {e}")
 
 
+def send_cv_abandonment_email(user, resume, stage_hours):
+    """Send a transactional reminder about an unfinished CV draft.
+
+    This is a product-service message, separate from marketing consent.
+    Returns False when outbound mail is not configured and True after send.
+    """
+    Mail, Message = _get_mailer()
+    if not Mail or not current_app.config.get("MAIL_USERNAME"):
+        current_app.logger.info("[email stub] CV reminder skipped for %s", user.email)
+        return False
+    try:
+        dashboard_url = url_for("dashboard.index", _external=True)
+        body = (
+            f'<p style="margin:0 0 16px;">Hi {_first_name(user)},</p>'
+            f'<p style="margin:0 0 16px;">Your CV draft, <strong>{escape(resume.title or "Untitled CV")}</strong>, '
+            "is still waiting for you. Pick up where you left off and finish your profile.</p>"
+        )
+        html = _render_email(
+            preheader="Continue building your CV on CVForge.",
+            body_html=body,
+            cta_label="Continue my CV",
+            cta_url=dashboard_url,
+            footer_note="This is a service reminder about a CV draft you started.",
+        )
+        _send("Your CV is waiting for you", user.email, html)
+        return True
+    except Exception as exc:
+        current_app.logger.warning("CV abandonment email failed: %s", exc)
+        return False
+
+
 # ── Admin-triggered transactional emails ─────────────────────────
 
 def _render_plain_body(user, body):
