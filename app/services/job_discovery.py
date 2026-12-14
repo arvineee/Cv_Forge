@@ -155,26 +155,18 @@ def _load_env_feed_config():
 
 
 def _load_feed_config():
-    """Compatibility loader combining environment feeds and active DB sources.
-
-    Older callers expect this name; environment parsing remains isolated so
-    DB-backed source records continue to be authoritative in normal syncs.
-    """
-    feeds, allowed = _load_env_feed_config()
-    merged = list(feeds)
-    for source in JobFeedSource.query.filter_by(is_active=True).all():
-        host = (urlparse(source.url).hostname or "").lower()
-        if host:
-            allowed.add(host)
-        merged.append({
-            "name": source.name,
-            "url": source.url,
-            "country": source.country,
-            "location": source.location,
-            "employment_type": source.employment_type,
-        })
-    return merged, allowed
-
+    """Return the active source catalogue, preferring DB records over legacy env entries."""
+    sources = JobFeedSource.query.filter_by(is_active=True).order_by(JobFeedSource.id).all()
+    if sources:
+        feeds = [{
+            "name": source.name, "url": source.url, "country": source.country,
+            "location": source.location, "employment_type": source.employment_type,
+            "profession": getattr(source, "profession", None),
+        } for source in sources]
+        allowed = {urlparse(source.url).hostname.lower() for source in sources
+                   if urlparse(source.url).hostname}
+        return feeds, allowed
+    return _load_env_feed_config()
 
 def _allowed_domains():
     _, configured = _load_env_feed_config()
