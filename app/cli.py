@@ -94,9 +94,23 @@ def expire_job_listings_cmd():
     db.session.commit()
     click.echo(f"Deactivated {count} expired vacancies.")
 
+@click.command("send-cv-reminders")
+@click.option("--dry-run", is_flag=True, help="Show eligible reminders without sending emails.")
+@click.option("--limit", default=200, show_default=True, help="Maximum reminders evaluated.")
+@with_appcontext
+def send_cv_reminders_cmd(dry_run, limit):
+    """Send 24-hour and 72-hour reminders for unfinished CVs."""
+    from app.services.conversion_tracking import send_abandoned_cv_reminders
+    result = send_abandoned_cv_reminders(dry_run=dry_run, limit=limit)
+    click.echo(
+        "CV reminders: " + ", ".join(f"{key}={value}" for key, value in result.items())
+    )
+
+
 def register_cli(app):
     app.cli.add_command(send_manual_email_cmd)
     app.cli.add_command(send_nudges)
+    app.cli.add_command(send_cv_reminders_cmd)
     app.cli.add_command(prune_visits)
     app.cli.add_command(sync_job_feeds_cmd)
     app.cli.add_command(process_job_alerts_cmd)
@@ -107,11 +121,18 @@ def register_cli(app):
 
 
 @click.command("sync-job-feeds")
+@click.option(
+    "--limit",
+    default=40,
+    show_default=True,
+    type=click.IntRange(min=1),
+    help="Maximum number of feeds to process in this run.",
+)
 @with_appcontext
-def sync_job_feeds_cmd():
-    """Import vacancies from explicitly configured, allow-listed RSS/Atom feeds."""
+def sync_job_feeds_cmd(limit):
+    """Import a batch of vacancies from approved RSS/Atom feeds."""
     from app.services.job_discovery import sync_job_feeds
-    result = sync_job_feeds()
+    result = sync_job_feeds(limit=limit)
     click.echo("Job feeds: " + ", ".join(f"{key}={value}" for key, value in result.items()))
 
 

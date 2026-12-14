@@ -1,0 +1,160 @@
+{% extends "base_dashboard.html" %}
+{% block title %}Scholarships & Opportunities — Admin{% endblock %}
+{% block page_title %}Scholarships & Opportunities{% endblock %}
+{% block page_subtitle %}Manage scholarships, internships, grants, training and other career opportunities.{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl space-y-6">
+
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="tile"><p class="tile-label">All opportunities</p><p class="tile-value">{{ opportunities|length }}</p></div>
+    <div class="tile"><p class="tile-label">Published</p><p class="tile-value">{{ opportunities|selectattr('status','equalto','published')|list|length }}</p></div>
+    <div class="tile"><p class="tile-label">Drafts</p><p class="tile-value">{{ opportunities|selectattr('status','equalto','draft')|list|length }}</p></div>
+    <div class="tile"><p class="tile-label">Featured</p><p class="tile-value">{{ opportunities|selectattr('is_featured')|list|length }}</p></div>
+  </div>
+
+  <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <h2 class="text-lg font-bold text-slate-900">{{ 'Edit opportunity' if editing else 'Add an opportunity' }}</h2>
+    <p class="mt-1 text-sm text-slate-500">Save as draft while checking details. Publish only after verifying the provider's official application page and deadline.</p>
+
+    <form method="POST" class="mt-5 grid gap-4 sm:grid-cols-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      
+      {% if editing %}<input type="hidden" name="id" value="{{ editing.id }}">{% endif %}
+
+      <div class="sm:col-span-2">
+        <label class="mb-1 block text-sm font-semibold">Opportunity title *</label>
+        <input name="title" required maxlength="255" class="w-full" value="{{ editing.title if editing else '' }}">
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-semibold">Provider / institution *</label>
+        <input name="provider" required maxlength="180" class="w-full" value="{{ editing.provider if editing else '' }}">
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-semibold">Category *</label>
+        <select name="category" required class="w-full">
+          {% for value,label in categories %}
+          <option value="{{ value }}" {% if editing and editing.category == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-semibold">Country</label>
+        <input name="country" maxlength="100" class="w-full" value="{{ editing.country if editing else 'International' }}">
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-semibold">Study level</label>
+        <input name="study_level" maxlength="100" class="w-full" placeholder="Undergraduate, Masters, PhD..." value="{{ editing.study_level or '' if editing else '' }}">
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-semibold">Funding type</label>
+        <input name="funding_type" maxlength="100" class="w-full" placeholder="Full, partial, loan, paid..." value="{{ editing.funding_type or '' if editing else '' }}">
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-semibold">Funding amount</label>
+        <input name="funding_amount" maxlength="120" class="w-full" placeholder="e.g. Full tuition / KES 100,000" value="{{ editing.funding_amount or '' if editing else '' }}">
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-semibold">Application deadline</label>
+        <input type="date" name="deadline" class="w-full" value="{{ editing.deadline.isoformat() if editing and editing.deadline else '' }}">
+      </div>
+
+      <div class="sm:col-span-2">
+        <label class="mb-1 block text-sm font-semibold">Description *</label>
+        <textarea name="description" rows="5" required class="w-full">{{ editing.description if editing else '' }}</textarea>
+      </div>
+
+      <div class="sm:col-span-2">
+        <label class="mb-1 block text-sm font-semibold">Eligibility</label>
+        <textarea name="eligibility" rows="3" class="w-full">{{ editing.eligibility or '' if editing else '' }}</textarea>
+      </div>
+
+      <div class="sm:col-span-2">
+        <label class="mb-1 block text-sm font-semibold">Official application URL *</label>
+        <input type="url" name="application_url" required maxlength="1000" class="w-full" placeholder="https://..." value="{{ editing.application_url if editing else '' }}">
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-semibold">Source name</label>
+        <input name="source_name" maxlength="180" class="w-full" value="{{ editing.source_name or '' if editing else '' }}">
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-semibold">Source URL</label>
+        <input type="url" name="source_url" maxlength="1000" class="w-full" placeholder="Official announcement page" value="{{ editing.source_url or '' if editing else '' }}">
+      </div>
+
+      <div class="sm:col-span-2">
+        <label class="inline-flex items-center gap-2 text-sm">
+          <input type="checkbox" name="is_featured" value="1" {% if editing and editing.is_featured %}checked{% endif %}>
+          Feature this opportunity on the public page
+        </label>
+      </div>
+
+      <div class="sm:col-span-2 flex flex-wrap gap-3">
+        <button class="btn btn-primary" type="submit" name="action" value="save">Save draft</button>
+        <button class="btn btn-primary" type="submit" name="action" value="publish">Publish</button>
+        {% if editing %}
+        <a class="btn btn-secondary" href="{{ url_for('admin.career_opportunities') }}">Cancel editing</a>
+        {% endif %}
+      </div>
+    </form>
+  </section>
+
+  <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div class="border-b border-slate-100 px-5 py-4">
+      <h2 class="font-bold text-slate-900">All opportunities</h2>
+    </div>
+    {% if opportunities %}
+    <div class="overflow-x-auto">
+      <table class="table-clean">
+        <thead><tr><th>Opportunity</th><th>Category</th><th>Deadline</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+        {% for item in opportunities %}
+          <tr>
+            <td>
+              <div class="font-semibold">{{ item.title }}</div>
+              <div class="text-xs text-slate-500">{{ item.provider }} · {{ item.country }}</div>
+              {% if item.is_featured %}<span class="text-xs font-semibold text-blue-700">Featured</span>{% endif %}
+            </td>
+            <td>{{ item.category|replace('_',' ')|title }}</td>
+            <td>{{ item.deadline.strftime('%d %b %Y') if item.deadline else 'Not specified' }}</td>
+            <td><span class="text-xs font-semibold">{{ item.status|title }}</span></td>
+            <td>
+              <div class="flex flex-wrap gap-2">
+                <a class="text-blue-700 font-semibold text-sm" href="{{ url_for('admin.career_opportunities', edit=item.id) }}">Edit</a>
+                <form method="POST">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="id" value="{{ item.id }}">
+                  <button class="text-sm font-semibold text-blue-700" name="action" value="toggle">{{ 'Unpublish' if item.status == 'published' else 'Publish' }}</button>
+                </form>
+                <form method="POST">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="id" value="{{ item.id }}">
+                  <button class="text-sm font-semibold text-slate-600" name="action" value="feature">{{ 'Unfeature' if item.is_featured else 'Feature' }}</button>
+                </form>
+                <form method="POST" onsubmit="return confirm('Permanently delete this opportunity?')">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="id" value="{{ item.id }}">
+                  <button class="text-sm font-semibold text-red-600" name="action" value="delete">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="p-6 text-sm text-slate-500">No opportunities have been added yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

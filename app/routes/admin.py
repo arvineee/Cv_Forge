@@ -20,7 +20,7 @@ from flask_login import login_required, current_user
 from functools import wraps
 from app.models import (db, User, Payment, Subscription, ActivityLog, AIUsage, Template,
                         PricingPlan, Offer, OfferRedemption, Feedback,
-                        ManualPaymentClaim, BroadcastEmail, Notification, JobFeedSource, JobOpportunity, SurveyResponse, UserSettings, utcnow)
+                        ManualPaymentClaim, BroadcastEmail, Notification, JobFeedSource, JobOpportunity, CareerOpportunity, SurveyResponse, UserSettings, utcnow)
 
 admin_bp = Blueprint("admin", __name__)
 
@@ -1558,3 +1558,135 @@ def job_sources():
     env_pending = [f for f in env_feeds if f.get("url") not in known]
     live_count = JobOpportunity.query.filter_by(is_active=True).count()
     return render_template("admin/job_sources.html", sources=sources, live_count=live_count, env_pending=env_pending)
+
+
+# ── Scholarship and career opportunity management ──────────────────
+@admin_bp.route("/opportunities", methods=["GET", "POST"])
+@login_required
+@admin_required
+def career_opportunities():
+    from datetime import date
+
+    categories = [
+        ("scholarship", "Scholarship"),
+        ("internship", "Internship"),
+        ("fellowship", "Fellowship"),
+        ("grant", "Grant / Research Award"),
+        ("training", "Course / Training"),
+        ("study_loan", "Study Loan"),
+        ("mobility", "Staff / Academic Mobility"),
+    ]
+
+    if request.method == "POST":
+        action = (request.form.get("action") or "").strip()
+        item_id = request.form.get("id", type=int)
+        item = db.session.get(CareerOpportunity, item_id) if item_id else None
+
+        if action in ("save", "publish"):
+            if action == "save" and item is None:
+                item = CareerOpportunity(
+                    title="",
+                    provider="",
+                    category="scholarship",
+                    description="",
+                    application_url="",
+                    country="International",
+                    status="draft",
+                )
+
+            if action == "publish" and item is None:
+                abort(404)
+
+            title = (request.form.get("title") or "").strip()
+            provider = (request.form.get("provider") or "").strip()
+            category = (request.form.get("category") or "").strip()
+            description = (request.form.get("description") or "").strip()
+            application_url = (request.form.get("application_url") or "").strip()
+            country = (request.form.get("country") or "International").strip()
+            deadline_text = (request.form.get("deadline") or "").strip()
+
+            if not all([title, provider, category, description, application_url]):
+                flash("Please complete all required fields.", "danger")
+                return redirect(url_for("admin.career_opportunities", edit=item.id if item and item.id else None))
+
+            if category not in {c[0] for c in categories}:
+                abort(400)
+
+            if not application_url.startswith(("https://", "http://")):
+                flash("Application URL must start with https:// or http://.", "danger")
+                return redirect(url_for("admin.career_opportunities", edit=item.id if item and item.id else None))
+
+            try:
+                deadline = date.fromisoformat(deadline_text) if deadline_text else None
+            except ValueError:
+                flash("Please enter a valid deadline.", "danger")
+                return redirect(url_for("admin.career_opportunities", edit=item.id if item and item.id else None))
+
+            if action == "publish" and deadline and deadline < date.today():
+                flash("This deadline has passed. Keep the opportunity as a draft or update its deadline.", "danger")
+                return redirect(url_for("admin.career_opportunities", edit=item.id))
+
+            item.title = title[:255]
+            item.provider = provider[:180]
+            item.category = category
+            item.description = description
+            item.eligibility = (request.form.get("eligibility") or "").strip() or None
+            item.country = country[:100] or "International"
+            item.study_level = (request.form.get("study_level") or "").strip() or None
+            item.funding_type = (request.form.get("funding_type") or "").strip() or None
+            item.funding_amount = (request.form.get("funding_amount") or "").strip() or None
+            item.deadline = deadline
+            item.application_url = application_url[:1000]
+            item.source_url = (request.form.get("source_url") or "").strip() or None
+            item.source_name = (request.form.get("source_name") or "").strip() or None
+            item.is_featured = request.form.get("is_featured") == "1"
+            item.status = "published" if action == "publish" else "draft"
+
+            if item.status == "published" and not item.published_at:
+                item.published_at = utcnow()
+
+            db.session.add(item)
+            db.session.commit()
+            flash("Opportunity published." if action == "publish" else "Draft saved.", "success")
+            return redirect(url_for("admin.career_opportunities"))
+
+        if not item:
+            abort(404)
+
+        if action == "toggle":
+            item.status = "draft" if item.status == "published" else "published"
+            if item.status == "published":
+                from datetime import date as date_type
+                if item.deadline and item.deadline < date_type.today():
+                    flash("Cannot publish an opportunity with a past deadline.", "danger")
+                    return redirect(url_for("admin.career_opportunities"))
+                item.published_at = utcnow()
+            db.session.commit()
+            flash("Opportunity status updated.", "success")
+
+        elif action == "feature":
+            item.is_featured = not item.is_featured
+            db.session.commit()
+            flash("Featured setting updated.", "success")
+
+        elif action == "delete":
+            db.session.delete(item)
+            db.session.commit()
+            flash("Opportunity deleted.", "success")
+        else:
+            abort(400)
+
+        return redirect(url_for("admin.career_opportunities"))
+
+    edit_id = request.args.get("edit", type=int)
+    editing = db.session.get(CareerOpportunity, edit_id) if edit_id else None
+    opportunities = CareerOpportunity.query.order_by(
+        CareerOpportunity.updated_at.desc()
+    ).all()
+
+    return render_template(
+        "admin/opportunities.html",
+        opportunities=opportunities,
+        categories=categories,
+        editing=editing,
+    )

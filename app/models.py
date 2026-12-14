@@ -837,3 +837,32 @@ class SurveyQuestion(db.Model):
     sort_order = db.Column(db.Integer, nullable=False, default=0)
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at = db.Column(db.DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class CareerOpportunity(db.Model):
+    """Scholarships, grants, training and other non-job opportunities."""
+    __tablename__ = "career_opportunities"
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(255), nullable=False, index=True)
+    provider = db.Column(db.String(180), nullable=False, index=True)
+    category = db.Column(db.String(50), nullable=False, index=True)
+    description = db.Column(db.Text, nullable=False)
+    eligibility = db.Column(db.Text, nullable=True)
+    country = db.Column(db.String(100), nullable=False, default="International", index=True)
+    study_level = db.Column(db.String(100), nullable=True)
+    funding_type = db.Column(db.String(100), nullable=True)
+    funding_amount = db.Column(db.String(120), nullable=True)
+    deadline = db.Column(db.Date, nullable=True, index=True)
+    application_url = db.Column(db.String(1000), nullable=False)
+    source_url = db.Column(db.String(1000), nullable=True)
+    source_name = db.Column(db.String(180), nullable=True)
+    status = db.Column(db.String(20), nullable=False, default="draft", index=True)
+    is_featured = db.Column(db.Boolean, nullable=False, default=False)
+    published_at = db.Column(db.DateTime, nullable=True)
+    last_verified_at = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, onupdate=utcnow)
+
+    def __repr__(self):
+        return f"<CareerOpportunity {self.title!r}>"

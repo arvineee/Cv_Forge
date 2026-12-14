@@ -72,11 +72,27 @@ def _make_backup() -> Path:
     if url.get_backend_name() in {"postgresql", "postgres"}:
         target = target_dir / f"cvforge-{stamp}.dump"
         env = os.environ.copy()
-        # Pass connection URL to pg_dump without printing credentials.
+        if url.password:
+            env["PGPASSWORD"] = url.password
+
+        command = [
+            "pg_dump",
+            "--host", url.host or "127.0.0.1",
+            "--port", str(url.port or 5432),
+            "--username", url.username or "",
+            "--dbname", url.database,
+            "--format=custom",
+            "--no-owner",
+            "--file", str(target),
+        ]
+
         proc = subprocess.run(
-            ["pg_dump", "--format=custom", "--no-owner", "--file", str(target), url.render_as_string(hide_password=False)],
-            env=env, capture_output=True, text=True,
+            command,
+            env=env,
+            capture_output=True,
+            text=True,
         )
+        env.pop("PGPASSWORD", None)
         if proc.returncode:
             target.unlink(missing_ok=True)
             raise click.ClickException("pg_dump failed: " + (proc.stderr.strip() or "unknown error"))

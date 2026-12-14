@@ -430,28 +430,68 @@ def import_env_sources():
     return added
 
 
-def sync_job_feeds(force=False):
-    """Sync due active sources; force=True is used by an explicit admin sync action."""
-    sources = JobFeedSource.query.filter_by(is_active=True).order_by(JobFeedSource.id).all()
+def sync_job_feeds(force=False, limit=None):
+    """Sync due active sources, optionally limiting each run to a batch."""
+    sources = JobFeedSource.query.filter_by(is_active=True).all()
     now = datetime.utcnow()
     due_sources = []
+
     for source in sources:
-        interval = max(5, min(1440, int(getattr(source, "sync_interval_minutes", 60) or 60)))
-        due_at = source.last_synced_at + __import__("datetime").timedelta(minutes=interval) if source.last_synced_at else None
+        interval = max(
+            5,
+            min(1440, int(getattr(source, "sync_interval_minutes", 60) or 60))
+        )
+        due_at = (
+            source.last_synced_at
+            + __import__("datetime").timedelta(minutes=interval)
+            if source.last_synced_at else None
+        )
         if force or due_at is None or due_at <= now:
             due_sources.append(source)
-    result = {"feeds": len(due_sources), "fetched": 0, "created": 0, "updated": 0, "deactivated": 0, "skipped": len(sources) - len(due_sources), "errors": 0}
+
+    # Prioritise never-synced and oldest-synced sources.
+    due_sources.sort(
+        key=lambda source: (
+            source.last_synced_at is not None,
+            source.last_synced_at or datetime.min,
+            source.id,
+        )
+    )
+
+    if limit is not None:
+        limit = max(1, int(limit))
+        selected_sources = due_sources[:limit]
+    else:
+        selected_sources = due_sources
+
+    result = {
+        "feeds": len(selected_sources),
+        "fetched": 0,
+        "created": 0,
+        "updated": 0,
+        "deactivated": 0,
+        "skipped": len(sources) - len(due_sources),
+        "deferred": len(due_sources) - len(selected_sources),
+        "errors": 0,
+    }
+
     if JobFeedSource.query.count():
-        for source in due_sources:
+        for source in selected_sources:
             one = sync_one_source(source)
-            for key in ("fetched", "created", "updated", "deactivated", "skipped", "errors"):
+            for key in (
+                "fetched", "created", "updated",
+                "deactivated", "skipped", "errors"
+            ):
                 result[key] += one.get(key, 0)
         return result
-    # Backwards compatibility: existing installations may still rely on .env
-    # until the administrator imports those sources into the database.
+
+    # Backwards compatibility for installations using .env feed configuration.
     env_feeds, allowed = _load_env_feed_config()
-    result["feeds"] = len(env_feeds)
-    for feed in env_feeds:
+    selected_feeds = env_feeds[:limit] if limit is not None else env_feeds
+    result["feeds"] = len(selected_feeds)
+    result["deferred"] = len(env_feeds) - len(selected_feeds)
+
+    for feed in selected_feeds:
         url = str(feed.get("url") or "").strip()
         if not _allowed_feed_url(url, allowed):
             result["skipped"] += 1
@@ -465,4 +505,5 @@ def sync_job_feeds(force=False):
             db.session.rollback()
             log.warning("Legacy job feed sync failed: %s", exc)
             result["errors"] += 1
+
     return result
