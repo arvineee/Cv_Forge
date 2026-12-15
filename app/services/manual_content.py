@@ -22,8 +22,7 @@ SECTIONS = [
     {
         "title": "Welcome",
         "blocks": [
-            ("p", "CVForge AI helps you build a professional CV in about 15 minutes, with AI doing the hard "
-                  "writing for you. You can build and preview your CV for free; you pay only when you download it."),
+            ("p", "CVForge AI provides paid CV and career tools, including guided CV creation, AI writing, ATS checking and cover letters. Browsing job listings and applying through an employer's original link remain free."),
             ("h3", "What you can do"),
             ("ul", [
                 "**Build a CV from scratch** with a guided, step-by-step wizard and an \"Enhance with AI\" button.",
@@ -38,10 +37,8 @@ SECTIONS = [
             ("ul", [
                 "Building, AI writing help and ATS checks are free to use. Free accounts get a limited number of "
                 "AI uses per day for each feature (currently 3).",
-                "To download the PDF or Word file you need an active paid plan. The Plans page shows current "
-                "prices and what each plan includes.",
-                "Before you pay, you see a preview of your own CV with the text blurred, so you know what you "
-                "are buying.",
+                "An active paid plan unlocks the tools included in that plan. PDF and Word (DOCX) exports depend on plan permissions. The Plans page shows current prices and features.",
+                "Job listings, job details and the employer's original application link remain free. CVForge does not charge an application fee for applying on an employer's website.",
             ]),
         ],
     },
@@ -199,7 +196,7 @@ SECTIONS = [
     {
         "title": "Preview, pay and download",
         "blocks": [
-            ("p", "You only pay when your CV is ready. Until then you can build, edit and preview as much as you like."),
+            ("p", "Choose an active paid plan to create, edit, improve and export your CV. Job listings and applications through the employer's original link remain free."),
             ("h3", "Before you pay"),
             ("p", "At the **Review** step you see a preview of your own CV. The text is blurred and marked "
                   "\"SAMPLE\", so it cannot be copied. It shows that your CV is built and what it will look like. "
