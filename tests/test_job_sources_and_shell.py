@@ -205,7 +205,13 @@ class JobSourcesTests(unittest.TestCase):
         self.assertIn("Browse vacancies by category", personalized_html)
         self.assertIn("Other", personalized_html)
         free_member = self.login("member@example.com")
-        self.assertEqual(free_member.get("/career/jobs/personalized").status_code, 302)
+        free_personalized = free_member.get("/career/jobs/personalized")
+        self.assertEqual(free_personalized.status_code, 200)
+        free_personalized_html = free_personalized.get_data(as_text=True)
+        self.assertIn("Current vacancies", free_personalized_html)
+        self.assertIn("Browse vacancies by category", free_personalized_html)
+        self.assertNotIn("Match with a CV", free_personalized_html)
+        self.assertIn("Unlock CV matching", free_personalized_html)
         self.assertGreater(len(free_member.get("/career/jobs").get_data(as_text=True).split("<article")), 7)
 
     def test_dashboard_pages_are_noindex(self):
