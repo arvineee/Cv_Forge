@@ -13,7 +13,7 @@ dashboard_bp = Blueprint("dashboard", __name__)
 def _require_paid_career_tools():
     paid_endpoints = {
         "dashboard.career_match", "dashboard.save_match_as_application",
-        "dashboard.interview_prep", "dashboard.job_discovery",
+        "dashboard.interview_prep",
         "dashboard.save_discovered_job", "dashboard.applications",
         "dashboard.create_application", "dashboard.update_application",
         "dashboard.delete_application", "dashboard.career_insights",
@@ -366,8 +366,10 @@ def job_discovery():
     work_mode = (request.args.get("work_mode") or "").strip()[:30]
     employment_type = (request.args.get("employment_type") or "").strip()[:60]
     sort = (request.args.get("sort") or "newest").strip().lower()
-    resumes = Resume.query.filter_by(user_id=current_user.id).order_by(Resume.updated_at.desc()).all()
-    selected_resume_id = request.args.get("resume_id", type=int)
+    can_match_cv = bool(getattr(current_user, "has_paid_plan", False) or getattr(current_user, "is_admin", False))
+    resumes = (Resume.query.filter_by(user_id=current_user.id).order_by(Resume.updated_at.desc()).all()
+               if can_match_cv else [])
+    selected_resume_id = request.args.get("resume_id", type=int) if can_match_cv else None
     selected_resume = next((cv for cv in resumes if cv.id == selected_resume_id), None)
     if selected_resume is None and sort == "relevance" and resumes:
         selected_resume = resumes[0]
