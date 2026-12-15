@@ -15,6 +15,14 @@ from app.ai_service import get_ai_service
 cover_letter_bp = Blueprint("cover_letter", __name__)
 
 
+@cover_letter_bp.before_request
+def _require_paid_cover_letter_tools():
+    if request.endpoint == "cover_letter.delete_letter":
+        return None
+    from app.services.entitlements import paid_tool_gate
+    return paid_tool_gate()
+
+
 def _log(action, resource_id=None, details=None):
     db.session.add(ActivityLog(
         user_id=current_user.id, action=action,
