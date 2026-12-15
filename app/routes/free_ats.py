@@ -16,7 +16,7 @@ PAGE_DESCRIPTION = (
     "Use CVForge paid ATS tools to assess your CV, review formatting and compare job keywords. "
     "Browse job vacancies and apply through employers for free; CV analysis is a paid service."
 )
-PAGE_KEYWORDS = ("ATS resume checker, free ATS checker, ATS CV checker, resume checker, ATS score, "
+PAGE_KEYWORDS = ("ATS resume checker, ATS CV checker, resume checker, ATS score, "
                  "CV checker online, ATS friendly resume check, resume keyword checker")
 
 FAQS = [
