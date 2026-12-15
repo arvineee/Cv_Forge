@@ -29,8 +29,8 @@ FAQS = [
      "they rank a CV. This tool checks common formatting and content signals, so treat the score as a guide to "
      "improve your CV, not a prediction."),
     ("Do you save my CV?",
-     "No. We use the text you paste only to work out your result and we do not store it. Please leave out "
-     "anything you do not want to share, such as ID numbers."),
+     "The paid ATS checker processes your CV to provide feedback. Review CVForge's privacy policy before "
+     "uploading personal information."),
     ("How is the score worked out?",
      "It is out of 100: contact details 15, section headings 20, length 10, numbers and results 20, writing "
      "style 20 and dates 15. The job keyword match is shown separately when you add a job description."),
@@ -38,8 +38,8 @@ FAQS = [
      "Yes. Paste the job post in the second box and we show which important words from it appear in your CV "
      "and which are missing. Only add a missing word if it is true for you."),
     ("Is the ATS checker free?",
-     "Yes. The score, every fix and the keyword check are free with no sign-up. If you want help rewriting "
-     "your CV, a free CVForge account lets you build and preview a CV with AI, and a plan is needed to download it."),
+     "No. ATS analysis and other CVForge career tools require an active paid plan. Browsing vacancies and "
+     "following the employer's original application link remain free."),
 ]
 
 # Soft per-IP limit. ProxyFix (see create_app) makes remote_addr the visitor's real address.
@@ -77,7 +77,7 @@ def _jsonld():
              },
             {"@type": "BreadcrumbList", "itemListElement": [
                 {"@type": "ListItem", "position": 1, "name": "Home", "item": base + "/"},
-                {"@type": "ListItem", "position": 2, "name": "Free ATS resume checker", "item": here}]},
+                {"@type": "ListItem", "position": 2, "name": "ATS resume checker", "item": here}]},
             faq_jsonld(FAQS),
         ],
     }
