@@ -170,7 +170,7 @@ SECTIONS = [
             ("h3", "ATS checker"),
             ("p", "The checker scores how well your CV will pass employers' screening software and tells you what to fix."),
             ("ol", [
-                "Open **ATS Checker** from the menu.",
+                "With an active paid plan, open **ATS Checker** from the menu.",
                 "Choose a tab: **Use a Saved CV** to pick one you built here, or **Upload a File** to check a CV from anywhere.",
                 "Paste the job description if you have one. This is optional.",
                 "Press the check button and wait about 20 seconds for your report.",
@@ -184,7 +184,7 @@ SECTIONS = [
             ("h3", "Cover letters"),
             ("p", "A cover letter is tailored to one job, so write a new one each time."),
             ("ol", [
-                "Open **Cover Letters** and choose to write a new one.",
+                "With an active paid plan, open **Cover Letters** and choose to write a new one.",
                 "Enter the **Job Title**.",
                 "Pick a **Tone**: Professional, Formal, Executive or Friendly.",
                 "Under **Use My CV**, choose one of your CVs so the letter uses your real experience. This is "
@@ -267,7 +267,7 @@ SECTIONS = [
                 ["No verification email", "Check spam, then use Resend verification on the login page"],
                 ["Cannot log in", "Verify your email first. Use Forgot password if you cannot remember it"],
                 ["Upload shows empty or jumbled details", "Upload a plain Word version, or use Build from Scratch"],
-                ["AI says the daily limit is reached", "Free accounts have a daily limit for each feature. Try again tomorrow or upgrade"],
+                ["AI says the daily limit is reached", "CVForge CV and career tools require an active paid plan. Browse vacancies and apply directly through employers for free"],
                 ["AI suggestion failed", "Press the button again, or keep editing by hand. Your work is not lost"],
                 ["Photo will not upload", "Use a JPEG or PNG under 5 MB and tick the consent box"],
                 ["Template did not change", "Pick it again in the Template panel, then download a fresh PDF"],
