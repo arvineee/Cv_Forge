@@ -202,7 +202,7 @@
         {% endfor %}
       </ul>
       <div class="flex flex-col sm:flex-row gap-3" style="margin-top: 32px;">
-        <a href="{{ url_for('auth.register') }}" class="btn btn-primary">View plans</a>
+        <a href="{{ url_for('main.pricing') }}" class="btn btn-primary">View plans</a>
         <a href="{{ url_for('templates_gallery.index') }}" class="btn btn-ghost">Browse templates</a>
         <a href="{{ url_for('dashboard.public_job_discovery') }}" class="btn btn-ghost">Explore current jobs</a>
       </div>
@@ -483,7 +483,7 @@
   <div class="wrap" style="text-align: left;">
     <h2 style="font-weight: 800; font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.06; max-width: 14em; color: #fff;">The closing date won't move. Your CV can be ready today.</h2>
     <p style="margin-top: 16px; font-size: 18px; color: #D6E4F2; max-width: 32em;">Create an account, choose a paid plan for CV and career tools, or browse and apply for jobs for free.</p>
-    <a href="{{ url_for('auth.register') }}" class="btn btn-accent" style="margin-top: 32px;">View CVForge plans</a>
+    <a href="{{ url_for('main.pricing') }}" class="btn btn-accent" style="margin-top: 32px;">View CVForge plans</a>
   </div>
 </section>
 
