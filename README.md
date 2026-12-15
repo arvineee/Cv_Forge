@@ -61,7 +61,7 @@ flask run
 | `flask send-nudges` | Email free-tier users an occasional Pro-upgrade reminder (capped, opt-out respected) — schedule daily via PythonAnywhere Tasks |
 | `flask prune-visits` | Delete visitor-tracking rows older than 90 days |
 
-> **Note on plan slugs:** there is currently no `"free"` plan row in the pricing table — the live catalog starts at `basic` (KES 50/month), then `pro`, then `premium`. New users still default to the string `"free"` on `User.plan` at signup, but since no plan row resolves for that slug, they simply have no active paid plan until they subscribe. Access to the dashboard and CV wizard is unrestricted either way — see **Pay-to-Download Model** below for what's actually gated.
+> **Note on plan slugs:** the production pricing catalog has historically started at `basic` (KES 50/month), then `pro` and `premium`. New users default to `free` until they subscribe. Fresh installs seed a Free row for public job browsing and direct employer applications only; no CV or career tools are included in the Free tier. Existing production pricing rows are not rewritten automatically.
 
 ## Admin Panel Routes
 
@@ -120,7 +120,7 @@ Admin -> **Payment methods** switches Paystack and IntaSend on or off for *new* 
 - **IntaSend sandbox and live are separate accounts** (`sandbox.intasend.com` vs `payment.intasend.com`), not a dashboard toggle. Mismatched keys/env produce a confusing `authentication_failed: Invalid token for sandbox environment` error rather than a clear "wrong account" message — `IntaSendService` logs its resolved mode (`SANDBOX`/`LIVE`) on every init to make this easier to catch.
 - **`GEMINI_MODEL`** — verify the configured model id is available to your Google AI project and region before deploying. The application uses Google's supported `google-genai` Python SDK.
 - **Blueprint modules live under `app/routes/`** (e.g. `app/routes/cv.py`, `app/routes/dashboard.py`, `app/routes/auth.py`), not directly under `app/`. Cross-file imports between blueprints must use the full `app.routes.<module>` path — a plain `from app.cv import ...` will raise `ModuleNotFoundError` in production even though it may look fine locally depending on your `sys.path`.
-- **No `"free"` plan row currently exists** in the pricing table (see CLI Commands note above) — don't assume `PricingPlan.query.filter_by(slug="free")` will resolve to anything.
+- **Production plan catalog:** historically there has been no `free` plan row in the live pricing table; fresh installs now seed a job-access-only Free plan. Existing production pricing rows are not automatically rewritten by this release.
 - **`User.is_premium` only recognizes `"pro"`/`"premium"`**, not `"basic"` — a paying Basic subscriber is never `is_premium`. Anything gating a feature on "has the user paid at all" should use `_has_active_paid_plan()` in `cv.py`, not `is_premium`.
 
 ## Prior Audit Summary
