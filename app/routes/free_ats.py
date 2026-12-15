@@ -1,4 +1,4 @@
-"""CVForge AI - public free ATS checker (no sign-up, no AI calls, nothing stored)."""
+"""Public ATS checker information page; analysis is available only on paid plans."""
 import threading
 import time
 from collections import defaultdict, deque
@@ -35,8 +35,8 @@ FAQS = [
      "It is out of 100: contact details 15, section headings 20, length 10, numbers and results 20, writing "
      "style 20 and dates 15. The job keyword match is shown separately when you add a job description."),
     ("Can I check my CV against a job description?",
-     "Yes. Paste the job post in the second box and we show which important words from it appear in your CV "
-     "and which are missing. Only add a missing word if it is true for you."),
+     "Yes. The paid CV-to-job match tool compares relevant words in a vacancy with your CV. Only add a missing "
+     "word if it reflects a skill or experience you genuinely have."),
     ("Is the ATS checker free?",
      "No. ATS analysis and other CVForge career tools require an active paid plan. Browsing vacancies and "
      "following the employer's original application link remain free."),
