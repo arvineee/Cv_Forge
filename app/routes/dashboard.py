@@ -277,6 +277,7 @@ def public_job_detail(job_id):
 
 
 @dashboard_bp.route("/career/jobs/<int:job_id>/interview-prep")
+@login_required
 def interview_prep(job_id):
     """A paid interview preparation tool tailored to the vacancy title."""
     job = JobOpportunity.query.filter_by(id=job_id, is_active=True).filter(
