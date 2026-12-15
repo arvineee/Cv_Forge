@@ -43,6 +43,14 @@ from app.ai_service import get_ai_service, RevampError
 
 cv_bp = Blueprint("cv", __name__)
 
+
+@cv_bp.before_request
+def _require_paid_cv_tools():
+    if request.endpoint in {"cv.list_cvs", "cv.start", "cv.delete"}:
+        return None
+    from app.services.entitlements import paid_tool_gate
+    return paid_tool_gate()
+
 # Fields the AI Revamp response is allowed to write back onto a Resume.
 # Anything else in the AI's JSON is ignored, even if it happens to match
 # an existing model attribute name (id, user_id, is_public, etc. must
