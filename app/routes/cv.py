@@ -131,9 +131,7 @@ def _has_active_paid_plan() -> bool:
 
 
 def _can_download() -> bool:
-    """The actual paywall moment now — everyone gets full dashboard/wizard
-    access regardless of payment status, and only hits a paywall here,
-    at download time, with the watermarked preview shown instead."""
+    """Downloads require an active paid plan, like the other CV tools."""
     return _has_active_paid_plan()
 
 
