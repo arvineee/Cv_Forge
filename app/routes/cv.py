@@ -1172,9 +1172,8 @@ def download(resume_id, fmt):
     if fmt not in ("pdf", "docx"):
         abort(400)
 
-    # The paywall now lives here, not at login/dashboard access. Everyone
-    # can build a full CV for free; paying is only required to get the
-    # actual file out.
+    # CV creation and editing are paid tools; this additional check
+    # ensures downloads also require an active, unexpired paid plan.
     if not _can_download():
         flash("Subscribe to a plan to download your CV. You can preview it first below.", "warning")
         return redirect(url_for("cv.wizard_step", resume_id=resume_id, step="review"))
