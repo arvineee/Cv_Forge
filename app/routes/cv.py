@@ -2,9 +2,8 @@
 CVForge AI - CV Blueprint
 
 Fixes applied in this pass:
-- upload() now runs _check_ai_limit() before calling CVParser().parse().
-  Parsing calls Gemini internally, so previously a free user could upload
-  unlimited CVs and burn unlimited AI calls with zero rate limiting.
+- CV creation and uploads are protected by the paid-plan route gate.
+  AI generation and parsing also respect the active plan's configured limits.
 - download("docx") now checks the user's plan (PricingPlan.allow_docx)
   before generating a DOCX. Previously any user, free or paid, could
   download DOCX regardless of plan.
@@ -428,9 +427,8 @@ def _wizard_prev_step(step: str) -> "str | None":
 
 
 def _detect_gaps(resume) -> list:
-    """Cheap, non-AI heuristic pass over the resume. Used to give free-tier
-    users something concrete ("here's what's weak") without burning an AI
-    call — and to entice them toward the real AI Coach on Pro+."""
+    """Cheap, non-AI heuristic pass over the resume. Used by paid plans
+    that include a rule-based gaps checklist without consuming an AI call."""
     gaps = []
     summary = (resume.professional_summary or "").strip()
     if not summary:
