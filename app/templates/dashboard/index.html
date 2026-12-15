@@ -3,7 +3,11 @@
 {% block page_title %}Welcome back, {{ current_user.first_name or 'there' }}{% endblock %}
 {% block page_subtitle %}Your career workspace, tools and recent progress in one place.{% endblock %}
 {% block page_actions %}
+{% if current_user.has_paid_plan or current_user.is_admin %}
 <a href="{{ url_for('cv.start') }}" class="dash-primary"><span aria-hidden="true">＋</span> Create a CV</a>
+{% else %}
+<a href="{{ url_for('billing.plans') }}" class="dash-primary">Unlock CVForge tools</a>
+{% endif %}
 {% endblock %}
 {% block content %}
 <div class="cv-dash">
@@ -16,8 +20,12 @@
       <h2>Make your next move<br><em>count.</em></h2>
       <p>Build a stronger profile, discover opportunities and move forward with confidence.</p>
       <div class="dash-welcome-actions">
+        {% if current_user.has_paid_plan or current_user.is_admin %}
         <a href="{{ url_for('cv.start') }}" class="dash-light-btn">Create a CV <span>↗</span></a>
-        <a href="{{ url_for('dashboard.job_discovery') }}" class="dash-text-btn">Explore jobs <span>→</span></a>
+        {% else %}
+        <a href="{{ url_for('billing.plans') }}" class="dash-light-btn">View paid plans <span>↗</span></a>
+        {% endif %}
+        <a href="{{ url_for('dashboard.public_job_discovery') }}" class="dash-text-btn">Explore free jobs <span>→</span></a>
       </div>
     </div>
     <div class="dash-welcome-art" aria-hidden="true">
@@ -35,7 +43,11 @@
     </div>
   </section>
 
-  {% if not resumes or (first_resume.id not in completed_cv_ids) or (first_resume.id not in first_downloaded_cv_ids) %}
+  {% if not (current_user.has_paid_plan or current_user.is_admin) %}
+  <section class="dash-onboarding">
+    <div class="dash-onboard-head"><div><span class="dash-section-label">FREE JOB ACCESS</span><h2>Find your next opportunity.</h2><p>Browse every active vacancy, open job details and apply through the employer's original link without paying. CV creation, ATS checks, cover letters and other career tools require a paid plan.</p></div><a href="{{ url_for('billing.plans') }}" class="dash-primary">View paid plans <span>→</span></a></div>
+  </section>
+  {% elif not resumes or (first_resume.id not in completed_cv_ids) or (first_resume.id not in first_downloaded_cv_ids) %}
   <section class="dash-onboarding">
     <div class="dash-onboard-head">
       <div><span class="dash-section-label">YOUR NEXT STEP</span><h2>Let's get your CV ready.</h2><p>Complete these essentials to create a CV you can confidently share.</p></div>
@@ -60,7 +72,7 @@
   </section>
 
   <section class="dash-insights" aria-labelledby="career-insights-heading">
-    <div class="dash-panel-head"><div class="dash-heading-icon">✧</div><div><h2 id="career-insights-heading">Career insights</h2><p>Actionable feedback to help strengthen your CV.</p></div><a href="{{ url_for('ats.index') }}" class="dash-outline-btn">Run CV analysis <span>↗</span></a></div>
+    <div class="dash-panel-head"><div class="dash-heading-icon">✧</div><div><h2 id="career-insights-heading">Career insights</h2><p>Actionable feedback to help strengthen your CV.</p></div>{% if current_user.has_paid_plan or current_user.is_admin %}<a href="{{ url_for('ats.index') }}" class="dash-outline-btn">Run CV analysis <span>↗</span></a>{% else %}<a href="{{ url_for('billing.plans') }}" class="dash-outline-btn">Unlock ATS analysis <span>↗</span></a>{% endif %}</div>
     {% if recent_report %}
     <div class="dash-insight-grid">
       <div class="dash-score-panel"><span class="dash-mini-label">LATEST ATS SCORE</span><div class="dash-score-line"><strong>{{ recent_report.score }}<small>%</small></strong>{% if score_change is not none %}<span class="{{ 'positive' if score_change > 0 else 'negative' if score_change < 0 else '' }}">{% if score_change > 0 %}+{% endif %}{{ score_change }} pts</span>{% endif %}</div><div class="dash-score-track"><i style="width: {{ [[recent_report.score|int, 0]|max, 100]|min }}%"></i></div><small>{% if score_change is not none %}Compared with your previous check{% else %}Run another check to track progress{% endif %}</small></div>
