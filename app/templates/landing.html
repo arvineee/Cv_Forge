@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}CVForge: Online CV Builder, Resume Maker & CV Generator{% endblock %}
-{% block meta_description %}Start free: an online CV creator and resume maker with AI. Build an ATS-friendly CV, improve an old resume, write cover letters, download PDF or Word.{% endblock %}
+{% block meta_description %}Paid CV and resume tools with AI-assisted writing, ATS checks, job matching and cover letters. Browse vacancies and apply through employers for free.{% endblock %}
 {% block structured_data %}
 <script type="application/ld+json">
 {{ jsonld|tojson }}
@@ -159,7 +159,7 @@
       <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary" style="min-height: 44px;">Dashboard</a>
       {% else %}
       <a href="{{ url_for('auth.login') }}" class="hidden sm:inline-flex items-center px-3" style="min-height: 44px; font-weight: 600; color: var(--navy);">Sign in</a>
-      <a href="{{ url_for('auth.register') }}" class="btn btn-primary" style="min-height: 44px; padding: 0 20px;">Start free</a>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-primary" style="min-height: 44px; padding: 0 20px;">Create account</a>
       {% endif %}
       <button type="button" class="md:hidden inline-flex items-center justify-center" style="min-width: 44px; min-height: 44px; color: var(--navy);"
               @click="open = !open" :aria-expanded="open.toString()" aria-controls="mobile-menu" aria-label="Toggle menu">
@@ -202,11 +202,11 @@
         {% endfor %}
       </ul>
       <div class="flex flex-col sm:flex-row gap-3" style="margin-top: 32px;">
-        <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Build my CV free</a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary">View plans</a>
         <a href="{{ url_for('templates_gallery.index') }}" class="btn btn-ghost">Browse templates</a>
         <a href="{{ url_for('dashboard.public_job_discovery') }}" class="btn btn-ghost">Explore current jobs</a>
       </div>
-      <p style="margin-top: 16px; font-size: 14px; color: var(--ink-2);">Build and preview free. Choose a plan when you want to download. Pay by debit or credit card (Paystack), or M-Pesa in Kenya.</p>
+      <p style="margin-top: 16px; font-size: 14px; color: var(--ink-2);">CV creation and career tools require a paid plan. Browse vacancies and apply directly through employers for free. Pay by card or M-Pesa in Kenya.</p>
     </div>
 
     <!-- Real template previews -->
@@ -382,12 +382,12 @@
 
     <p style="margin-top: 32px; font-size: 16px; line-height: 1.8; color: var(--ink-2);">
       Explore:
-      <a href="{{ url_for('free_ats.checker') }}" style="color: var(--blue); font-weight: 600;">free ATS resume checker</a> &middot;
+      <a href="{{ url_for('free_ats.checker') }}" style="color: var(--blue); font-weight: 600;">ATS resume checker (paid tool)</a> &middot;
       <a href="{{ url_for('cv_examples.index') }}" style="color: var(--blue); font-weight: 600;">CV examples</a> &middot;
       <a href="{{ url_for('templates_gallery.index') }}" style="color: var(--blue); font-weight: 600;">CV and resume templates</a> &middot;
       <a href="{{ url_for('main.pricing') }}" style="color: var(--blue); font-weight: 600;">CV maker pricing</a> &middot;
       <a href="{{ url_for('guide.index') }}" style="color: var(--blue); font-weight: 600;">how to make a CV online</a> &middot;
-      <a href="{{ url_for('auth.register') }}" style="color: var(--blue); font-weight: 600;">create your free account</a>
+      <a href="{{ url_for('auth.register') }}" style="color: var(--blue); font-weight: 600;">create an account</a>
     </p>
   </div>
 </section>
@@ -401,7 +401,7 @@
       {% for num, title, desc in [
         ('1', 'Add your details', 'Fill in the guided builder, or start from what you already have.'),
         ('2', 'Improve and match', 'The AI rewrites your content, compares it with the job description and flags keywords a screener could miss.'),
-        ('3', 'Preview, then download', 'Build and preview free. Choose a plan to download a clean PDF, with Word (DOCX) on eligible plans.'),
+        ('3', 'Use and download your CV', 'Choose a plan to create, improve and download your CV. Word (DOCX) is available on eligible plans.'),
       ] %}
       <li>
         <span class="display" style="display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--navy); color: #fff; font-weight: 800; font-size: 22px;">{{ num }}</span>
@@ -418,7 +418,7 @@
   <div class="wrap">
     <div style="max-width: 36em;">
       <p class="eyebrow">Pricing</p>
-      <h2 style="font-weight: 800; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.08;">Start free. Pay only if you need more.</h2>
+      <h2 style="font-weight: 800; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.08;">Choose the tools and plan you need.</h2>
       <p style="font-size: 18px; color: var(--ink-2); margin-top: 16px;">Pay by debit or credit card through Paystack, or by M-Pesa in Kenya, for the period shown. Prices are in Kenyan shillings (KES). Plans do not renew automatically.</p>
     </div>
 
@@ -446,7 +446,7 @@
           </li>
           {% endfor %}
         </ul>
-        <a href="{{ url_for('auth.register') if plan.price_kes == 0 else url_for('billing.continue_to_plan', plan_slug=plan.slug) }}" class="btn {% if plan.is_popular %}btn-primary{% else %}btn-ghost{% endif %}" style="width: 100%;">{% if plan.price_kes == 0 %}Start free{% else %}Choose {{ plan.name }}{% endif %}</a>
+        <a href="{{ url_for('dashboard.public_job_discovery') if plan.price_kes == 0 else url_for('billing.continue_to_plan', plan_slug=plan.slug) }}" class="btn {% if plan.is_popular %}btn-primary{% else %}btn-ghost{% endif %}" style="width: 100%;">{% if plan.price_kes == 0 %}Browse free jobs{% else %}Choose {{ plan.name }}{% endif %}</a>
       </div>
       {% endfor %}
     </div>
@@ -482,8 +482,8 @@
 <section style="background: var(--navy); color: #fff; padding: 88px 0;">
   <div class="wrap" style="text-align: left;">
     <h2 style="font-weight: 800; font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.06; max-width: 14em; color: #fff;">The closing date won't move. Your CV can be ready today.</h2>
-    <p style="margin-top: 16px; font-size: 18px; color: #D6E4F2; max-width: 32em;">Create your account, build and preview your CV for free, and choose a plan only when you are ready to download.</p>
-    <a href="{{ url_for('auth.register') }}" class="btn btn-accent" style="margin-top: 32px;">Build my CV free</a>
+    <p style="margin-top: 16px; font-size: 18px; color: #D6E4F2; max-width: 32em;">Create an account, choose a paid plan for CV and career tools, or browse and apply for jobs for free.</p>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-accent" style="margin-top: 32px;">View CVForge plans</a>
   </div>
 </section>
 
@@ -502,7 +502,7 @@
         <li><a href="{{ url_for('templates_gallery.index') }}" class="hover:underline">Templates</a>
         <li><a href="{{ url_for('dashboard.public_job_discovery') }}" class="hover:underline">Browse jobs</a></li>
         <li><a href="{{ url_for('cv_examples.index') }}" class="hover:underline">CV examples</a></li>
-        <li><a href="{{ url_for('free_ats.checker') }}" class="hover:underline">Free ATS checker</a></li>
+        <li><a href="{{ url_for('free_ats.checker') }}" class="hover:underline">ATS checker · Paid tool</a></li>
         <li><a href="{{ url_for('main.pricing') }}" class="hover:underline">Pricing</a></li>
         <li><a href="{{ url_for('guide.index') }}" class="hover:underline">User Guide</a></li>
         <li><a href="{{ url_for('support.index') }}" class="hover:underline">Support</a></li>
@@ -521,7 +521,7 @@
       <p style="color: var(--navy); font-weight: 600; margin-bottom: 12px;">Account</p>
       <ul style="display: grid; gap: 8px; font-size: 15px; padding: 0; list-style: none;">
         <li><a href="{{ url_for('auth.login') }}" class="hover:underline">Sign in</a></li>
-        <li><a href="{{ url_for('auth.register') }}" class="hover:underline">Create free account</a></li>
+        <li><a href="{{ url_for('auth.register') }}" class="hover:underline">Create account</a></li>
       </ul>
     </div>
   </div>
