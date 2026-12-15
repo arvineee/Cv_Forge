@@ -56,7 +56,7 @@ class PaidToolAccessTests(unittest.TestCase):
 
     def test_free_account_is_blocked_from_paid_tool_routes(self):
         client = self.client_for(self.free_id)
-        for path in ("/cv/new", "/ats/", "/cover-letter/new", "/career/match",
+        for path in ("/cv/start", "/cv/new", "/ats/", "/cover-letter/new", "/career/match",
                      "/career/jobs/999/interview-prep", "/career/applications"):
             with self.subTest(path=path):
                 response = client.get(path)
