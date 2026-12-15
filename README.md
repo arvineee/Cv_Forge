@@ -32,7 +32,7 @@ flask run
 | `SQLALCHEMY_DATABASE_URI` | Everything | Defaults to local SQLite |
 | `GEMINI_API_KEY` | AI features | CV assist, revamp, ATS, AI Career Coach, support chat |
 | `GEMINI_MODEL` | AI features | Verify against Google's current model list before deploying |
-| `GEMINI_DAILY_LIMIT` / `GEMINI_FREE_USER_DAILY_LIMIT` | AI features | Platform-wide / per-free-user daily caps |
+| `GEMINI_DAILY_LIMIT` / `GEMINI_FREE_USER_DAILY_LIMIT` | AI features | Platform-wide / fallback daily caps; paid plan limits come from `PricingPlan` |
 | `INTASEND_SECRET_KEY` / `INTASEND_PUBLISHABLE_KEY` | Payments | From `sandbox.intasend.com` (testing) or `payment.intasend.com` (live) — these are **separate accounts**, not a toggle |
 | `INTASEND_ENV` | Payments | `sandbox` or `production` — must match which dashboard your keys came from |
 | `INTASEND_WEBHOOK_CHALLENGE` | Payments | Static string you set in the IntaSend webhook config — must match exactly |
@@ -61,7 +61,7 @@ flask run
 | `flask send-nudges` | Email free-tier users an occasional Pro-upgrade reminder (capped, opt-out respected) — schedule daily via PythonAnywhere Tasks |
 | `flask prune-visits` | Delete visitor-tracking rows older than 90 days |
 
-> **Note on plan slugs:** there is currently no `"free"` plan row in the pricing table — the live catalog starts at `basic` (KES 50/month), then `pro`, then `premium`. New users still default to the string `"free"` on `User.plan` at signup, but since no plan row resolves for that slug, they simply have no active paid plan until they subscribe. Access to the dashboard and CV wizard is unrestricted either way — see **Pay-to-Download Model** below for what's actually gated.
+> **Note on plan slugs:** the production pricing catalog has historically started at `basic` (KES 50/month), then `pro` and `premium`. New users default to `free` until they subscribe. Fresh installs seed a Free row for public job browsing and direct employer applications only; no CV or career tools are included in the Free tier. Existing production pricing rows are not rewritten automatically.
 
 ## Admin Panel Routes
 
@@ -79,8 +79,8 @@ flask run
 - **Guided CV Wizard** — step-by-step, one section per page (personal info → summary → work experience → education → skills → certifications → review), with an inline "Enhance with AI" pass on the sections that benefit from it. This is now the default CV creation flow; the older single-page builder still exists underneath but isn't the primary entry point.
 - **AI Revamp** (Gemini) — rewrites summary, work experience, and skills; preserves job titles and bullet structure rather than flattening to prose
 - **AI Career Coach** (Premium) — at the wizard's review step, gives a direct, line-by-line critique of the finished CV: what's weak, what's missing, exactly how to fix it. Lower tiers see a rule-based (non-AI) gaps checklist at the same step instead, with an upgrade nudge.
-- **Pay-to-Download Model** — the CV wizard, AI writing help, and ATS checks are all usable without paying. Payment is required at the moment of download: `cv.download()` checks for an active, unexpired paid subscription (basic/pro/premium) before releasing a PDF or DOCX. Unpaid users see a watermarked preview of their actual CV (real content, blurred bullet text, tiled "SAMPLE" overlay) next to the upgrade CTA instead of a working download link.
-- **Public CV Sharing** — a shareable, no-login-required public link per CV (`cv.toggle_public`), gated behind an active paid plan (`_plan_allows_public_link()` in `cv.py`) and further controllable per-tier via each plan's `allow_public_link` flag in `/admin/pricing`. The public CV page itself doubles as a growth funnel — real name/role in the page's meta description for link-preview cards, plus a "Build your own free" CTA banner.
+- **Paid Career Tools** — CV creation/editing, CV uploads and revamps, AI writing, ATS checking, CV-to-job matching, cover letters, interview preparation, personalized job discovery, job alerts and the Career Workspace require an active paid plan. Server-side route gates reuse `User.has_paid_plan` and the configured plan limits. Free access is limited to browsing all public vacancy listings, viewing job details and following the employer's original application link. The public ATS landing page is informational; it does not run a free analysis.
+- **Public CV Sharing** — a shareable, no-login-required public link per CV (`cv.toggle_public`), gated behind an active paid plan (`_plan_allows_public_link()` in `cv.py`) and further controllable per-tier via each plan's `allow_public_link` flag in `/admin/pricing`. The public CV page itself doubles as a growth funnel — real name/role in the page's meta description for link-preview cards, plus a plans CTA banner.
 - **ATS Checker** — score a saved CV, or upload a file directly with no job description required for a general audit; add a job description for a targeted match analysis
 - **Cover Letter Generator** — tone-adjustable, resume-aware
 - **Export** — PDF and DOCX, both gated behind an active paid plan; DOCX is additionally restricted to plans with `allow_docx` set. DOCX generator has full section parity with PDF (certifications, achievements, languages, interests, awards, projects, publications, volunteer, references)
@@ -120,14 +120,14 @@ Admin -> **Payment methods** switches Paystack and IntaSend on or off for *new* 
 - **IntaSend sandbox and live are separate accounts** (`sandbox.intasend.com` vs `payment.intasend.com`), not a dashboard toggle. Mismatched keys/env produce a confusing `authentication_failed: Invalid token for sandbox environment` error rather than a clear "wrong account" message — `IntaSendService` logs its resolved mode (`SANDBOX`/`LIVE`) on every init to make this easier to catch.
 - **`GEMINI_MODEL`** — verify the configured model id is available to your Google AI project and region before deploying. The application uses Google's supported `google-genai` Python SDK.
 - **Blueprint modules live under `app/routes/`** (e.g. `app/routes/cv.py`, `app/routes/dashboard.py`, `app/routes/auth.py`), not directly under `app/`. Cross-file imports between blueprints must use the full `app.routes.<module>` path — a plain `from app.cv import ...` will raise `ModuleNotFoundError` in production even though it may look fine locally depending on your `sys.path`.
-- **No `"free"` plan row currently exists** in the pricing table (see CLI Commands note above) — don't assume `PricingPlan.query.filter_by(slug="free")` will resolve to anything.
+- **Production plan catalog:** historically there has been no `free` plan row in the live pricing table; fresh installs now seed a job-access-only Free plan. Existing production pricing rows are not automatically rewritten by this release.
 - **`User.is_premium` only recognizes `"pro"`/`"premium"`**, not `"basic"` — a paying Basic subscriber is never `is_premium`. Anything gating a feature on "has the user paid at all" should use `_has_active_paid_plan()` in `cv.py`, not `is_premium`.
 
 ## Prior Audit Summary
 
 An earlier pass fixed: unified AI service imports, missing `cv.restore_version` route, a broken `{% include %}`-in-comment template bug, missing-field crashes on public CV pages, XSS-safe cover letter rendering, timezone-aware usage counting, webhook HMAC verification, CSRF-protected admin impersonation, deprecated `.query.get()` calls, a redundant `is_pro` flag, explicit version ordering, an admin-editable `PricingPlan` model, and `BytesIO`-based cover letter downloads. Full CLI tooling (`create-user`, `seed-plans`, `seed-templates`, `stats`, etc.) and 12 seeded CV templates were also added in that pass.
 
-A later pass added the guided CV wizard, AI Career Coach, per-plan public-link sharing, and shifted monetization from a login-time paywall to the pay-to-download model described above; fixed a missing CSRF token on the admin nudges form; and reworked the email-verification flow so unverified users can no longer log in at all (previously verification was optional after registration).
+A later pass added the guided CV wizard, AI Career Coach, per-plan public-link sharing, and shifted monetization to the paid career-tools model described above; fixed a missing CSRF token on the admin nudges form; and reworked the email-verification flow so unverified users can no longer log in at all (previously verification was optional after registration).
 
 
 
@@ -164,7 +164,7 @@ The feature does not scrape job boards or claim that a score predicts an employe
 
 ## Job Discovery (Sprint 007)
 
-CVForge includes an authenticated job discovery page at `/career/jobs`. Listings are imported only from operator-configured RSS/Atom feeds; no HTML scraping or automatic third-party job-board integration is assumed. See `JOB_DISCOVERY_SETUP.md` for the database migration, Ubuntu cron setup, feed allow-list and editorial/security requirements.
+CVForge includes a public job board at `/career/jobs` and paid personalized discovery at `/career/jobs/personalized`. Listings are imported only from operator-configured RSS/Atom feeds; no HTML scraping or automatic third-party job-board integration is assumed. See `JOB_DISCOVERY_SETUP.md` for the database migration, Ubuntu cron setup, feed allow-list and editorial/security requirements.
 
 Production deployment target: Ubuntu VPS at `https://cvforge.site`. See `VPS_DEPLOYMENT.md` and preserve the live environment file, database, uploads and persistent instance data during releases.
 
@@ -175,7 +175,7 @@ See `SPRINT_008_JOB_ALERTS.md` for saved searches, migration and Ubuntu deployme
 
 ## Career discovery and refreshed CV design studio
 
-The public `/jobs` directory lets visitors browse vacancy listings and open job details without first creating an account. Each job detail page offers optional preparation links for CV-to-job matching, CV creation, cover letters and interview practice, while the original employer application link remains available without a CVForge purchase. Job listings continue to depend on configured, approved RSS/Atom sources.
+The public `/jobs` directory lets visitors browse all active vacancy listings and open job details without first creating an account. CV-to-job matching, CV creation, cover letters and interview practice are paid tools. The original employer application link remains available without a CVForge purchase. Job listings continue to depend on configured, approved RSS/Atom sources.
 
 The `/templates/` gallery includes searchable designs with generated PDF previews. The template picker uses the same previews. `flask seed-templates` adds missing layouts and refreshes only known original default accent colours; administrator-customised colours are preserved. `python tools/build_thumbnails.py` regenerates the previews after a PDF layout change.
 

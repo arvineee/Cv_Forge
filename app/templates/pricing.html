@@ -12,7 +12,7 @@
     <div class="flex gap-3">
       <a href="{{ url_for('auth.login') }}" class="text-sm font-medium text-gray-600 hover:text-gray-900 transition hidden sm:inline">Sign In</a>
       <a href="{{ url_for('auth.register') }}" class="px-4 py-2 gradient-brand text-white text-sm font-semibold rounded-lg hover:opacity-90 transition">
-        Get Started Free
+        Create account
       </a>
     </div>
   </div>
@@ -22,7 +22,7 @@
   <div class="max-w-5xl mx-auto">
     <div class="text-center mb-14">
       <h1 class="text-4xl font-black text-gray-900 mb-4">Simple, transparent pricing</h1>
-      <p class="text-gray-500 text-lg">Build and preview your CV or resume free. Choose a plan when you're ready to download or unlock more tools.</p>
+      <p class="text-gray-500 text-lg">CV creation, editing, ATS checks and other career tools require a paid plan. Job listings and employer applications remain free.</p>
       <p class="text-gray-500 text-sm mt-2">Pay by debit or credit card through Paystack, or by M-Pesa in Kenya. Prices are in KES. Plans do not renew automatically.</p>
     </div>
 
@@ -64,9 +64,9 @@
         </ul>
 
         {% if plan.price_kes == 0 %}
-        <a href="{{ url_for('auth.register') }}"
+        <a href="{{ url_for('dashboard.public_job_discovery') }}"
            class="block w-full text-center py-3 border-2 border-gray-200 rounded-xl font-semibold text-gray-700 hover:bg-gray-50 transition text-sm">
-          Get Started Free
+          Browse Free Jobs
         </a>
         {% else %}
         <div x-data="{open: {{ 'true' if selected_plan_slug == plan.slug else 'false' }}}" class="relative">

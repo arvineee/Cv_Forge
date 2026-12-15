@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Find Jobs in Kenya & Africa: Latest Vacancies in One Place | CVForge{% endblock %}
-{% block meta_description %}Browse the latest job vacancies from trusted sources pooled in one place. Search by title, country or city, then match your CV and track every application. Free to join.{% endblock %}
-{% block robots %}{% if term or country or location %}noindex, follow{% else %}index, follow, max-image-preview:large{% endif %}{% endblock %}
+{% block meta_description %}Browse the latest job vacancies from trusted sources pooled in one place. Search by title, country or city, then follow the employer's original application link. Job browsing and direct applications are free; CVForge tools are paid.{% endblock %}
+{% block robots %}{% if term or country or location or profession %}noindex, follow{% else %}index, follow, max-image-preview:large{% endif %}{% endblock %}
 {% block canonical %}{{ site_url }}/career/jobs{% endblock %}
 {% block body %}
 <div class="cvf-career-refresh">
@@ -35,11 +35,11 @@
     <div>
       <p class="text-xs font-bold uppercase tracking-widest text-blue-700">Explore by profession</p>
       <h2 class="mt-2 text-2xl font-black text-slate-900">Find opportunities in your field</h2>
-      <p class="mt-2 max-w-2xl text-sm text-slate-500">Category totals are based on currently active, non-expired listings. Choose a field to continue to the full job discovery workspace.</p>
+      <p class="mt-2 max-w-2xl text-sm text-slate-500">Category totals are based on currently active, non-expired listings. Choose a field to filter these free listings.</p>
     </div>
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {% for category, count in snapshot.category_counts %}
-      <a href="{{ url_for('dashboard.job_discovery', profession=category) }}" class="group rounded-2xl border border-slate-200 bg-slate-50 p-4 transition hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-50">
+      <a href="{{ url_for('dashboard.public_job_discovery', profession=category) }}" class="group rounded-2xl border border-slate-200 bg-slate-50 p-4 transition hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-50">
         <span class="block text-xl font-black text-slate-900">{{ count }}</span>
         <span class="mt-1 block text-sm font-semibold text-slate-700">{{ category }}</span>
         <span class="mt-3 block text-xs font-semibold text-blue-700">Explore roles →</span>
@@ -49,7 +49,6 @@
       {% endfor %}
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-      <h2 class="font-bold text-lg text-gray-900">Latest listings</h2>
       <h2 class="font-bold text-lg text-gray-900">Latest listings</h2>
       <span class="text-sm text-gray-500">{{ total }} vacanc{{ 'y' if total == 1 else 'ies' }}</span>
     </div>
@@ -68,7 +67,7 @@
         <p class="text-sm text-gray-600 leading-relaxed">{{ job.description|truncate(160) }}</p>
         <div class="flex flex-wrap items-center gap-2 mt-auto pt-2">
           <a href="{{ url_for('dashboard.public_job_detail', job_id=job.id) }}" class="btn btn-primary btn-sm">View job &amp; application details →</a>
-          <a href="{{ url_for('auth.register', next=url_for('dashboard.career_match', job_id=job.id)) }}" class="btn btn-soft btn-sm">Prepare my application</a>
+          <a href="{{ url_for('dashboard.career_match', job_id=job.id) }}" class="btn btn-soft btn-sm">Prepare with paid CV tools</a>
         </div>
       </article>
       {% else %}
@@ -81,30 +80,26 @@
 
     {% if total > jobs|length %}
     <div class="rounded-2xl border border-blue-100 bg-blue-50 p-5 text-center">
-      <p class="font-semibold text-slate-900">See {{ total - (jobs|length) }} more</p>
-      <p class="mt-1 text-sm text-slate-600">Create a free account to unlock the remaining vacancy listings and save opportunities.</p>
-      <div class="mt-3 flex flex-wrap justify-center gap-2">
-        <a href="{{ url_for('dashboard.job_discovery') }}" class="btn btn-primary">Explore all vacancies</a>
-        <a href="{{ url_for('auth.register', next='/career/jobs') }}" class="btn btn-soft">Create a free account</a>
-      </div>
+      <p class="font-semibold text-slate-900">More vacancies are available</p>
+      <p class="mt-1 text-sm text-slate-600">All active listings are free to browse. Use the page controls to continue.</p>
     </div>
     {% endif %}
 
     {% if pages > 1 %}
     <nav class="flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-4" aria-label="Job results pages">
-      {% if page > 1 %}<a class="btn btn-soft btn-sm" href="{{ url_for('dashboard.public_job_discovery', q=term, country=country, location=location, page=page-1) }}">← Previous</a>{% else %}<span></span>{% endif %}
+      {% if page > 1 %}<a class="btn btn-soft btn-sm" href="{{ url_for('dashboard.public_job_discovery', q=term, country=country, location=location, profession=profession, page=page-1) }}">← Previous</a>{% else %}<span></span>{% endif %}
       <span class="text-sm text-gray-500">Page {{ page }} of {{ pages }}</span>
-      {% if page < pages %}<a class="btn btn-primary btn-sm" href="{{ url_for('dashboard.public_job_discovery', q=term, country=country, location=location, page=page+1) }}">Next →</a>{% else %}<span></span>{% endif %}
+      {% if page < pages %}<a class="btn btn-primary btn-sm" href="{{ url_for('dashboard.public_job_discovery', q=term, country=country, location=location, profession=profession, page=page+1) }}">Next →</a>{% else %}<span></span>{% endif %}
     </nav>
     {% endif %}
 
     {% if jobs %}
     <div class="rounded-2xl p-6 sm:p-8 text-center" style="background: var(--navy-900, #0f172a); color: #fff;">
       <h2 class="text-xl sm:text-2xl font-black">Prepare for your next career move</h2>
-      <p class="text-slate-300 mt-2 text-sm max-w-xl mx-auto">Browse vacancies freely. Create a free account when you want to save opportunities, match your CV or organise your applications.</p>
+      <p class="text-slate-300 mt-2 text-sm max-w-xl mx-auto">Browse vacancies and apply through the employer's original link for free. CVForge tools and application tracking require a paid plan.</p>
       <div class="flex flex-wrap justify-center gap-3 mt-5">
-        <a href="{{ signup_url }}" class="btn btn-primary">Build my career workspace</a>
-        <a href="{{ login_url }}" class="btn btn-soft">I already have an account</a>
+        <a href="{{ url_for('billing.plans') }}" class="btn btn-primary">Explore CVForge tools</a>
+        <a href="{{ url_for('dashboard.public_job_discovery') }}" class="btn btn-soft">Keep browsing jobs</a>
       </div>
     </div>
     {% endif %}

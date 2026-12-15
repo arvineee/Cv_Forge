@@ -47,6 +47,14 @@ class ReviewFixTests(unittest.TestCase):
         with self.client.session_transaction() as s:
             s["_user_id"] = str(uid); s["_fresh"] = True
 
+    def activate_paid(self, uid):
+        from app.models import User
+        with self.app.app_context():
+            user = self.db.session.get(User, uid)
+            user.plan = "pro"
+            user.plan_expires_at = datetime.now(timezone.utc) + timedelta(days=30)
+            self.db.session.commit()
+
     def test_reset_password_link_works(self):
         self.assertEqual(self.client.get("/auth/reset-password/tok").status_code, 200)
 
@@ -81,6 +89,7 @@ class ReviewFixTests(unittest.TestCase):
                 return {"ats_score": 50, "grade": "C"}
         self.addCleanup(setattr, ats, "get_ai_service", ats.get_ai_service)
         ats.get_ai_service = lambda: Fake()
+        self.activate_paid(self.a)
         self.login(self.a)
         self.client.post("/ats/check", data={"resume_id": self.other_resume, "job_description": "x"})
         with self.app.app_context():
@@ -107,6 +116,7 @@ class ReviewFixTests(unittest.TestCase):
                 return "improved"
         self.addCleanup(setattr, cvr, "get_ai_service", cvr.get_ai_service)
         cvr.get_ai_service = lambda: Fake()
+        self.activate_paid(self.a)
         self.login(self.a)
         resp = self.client.post(f"/cv/wizard/{self.mine}/work_experience", data={
             "action": "enhance:1",

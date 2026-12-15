@@ -22,8 +22,7 @@ SECTIONS = [
     {
         "title": "Welcome",
         "blocks": [
-            ("p", "CVForge AI helps you build a professional CV in about 15 minutes, with AI doing the hard "
-                  "writing for you. You can build and preview your CV for free; you pay only when you download it."),
+            ("p", "CVForge AI provides paid CV and career tools, including guided CV creation, AI writing, ATS checking and cover letters. Browsing job listings and applying through an employer's original link remain free."),
             ("h3", "What you can do"),
             ("ul", [
                 "**Build a CV from scratch** with a guided, step-by-step wizard and an \"Enhance with AI\" button.",
@@ -36,12 +35,9 @@ SECTIONS = [
             ]),
             ("h3", "Cost in one minute"),
             ("ul", [
-                "Building, AI writing help and ATS checks are free to use. Free accounts get a limited number of "
-                "AI uses per day for each feature (currently 3).",
-                "To download the PDF or Word file you need an active paid plan. The Plans page shows current "
-                "prices and what each plan includes.",
-                "Before you pay, you see a preview of your own CV with the text blurred, so you know what you "
-                "are buying.",
+                "CV creation, editing, AI writing, ATS checks, cover letters, interview preparation and career workspace tools require an active paid plan.",
+                "An active paid plan unlocks the tools included in that plan. PDF and Word (DOCX) exports depend on plan permissions. The Plans page shows current prices and features.",
+                "Job listings, job details and the employer's original application link remain free. CVForge does not charge an application fee for applying on an employer's website.",
             ]),
         ],
     },
@@ -170,7 +166,7 @@ SECTIONS = [
             ("h3", "ATS checker"),
             ("p", "The checker scores how well your CV will pass employers' screening software and tells you what to fix."),
             ("ol", [
-                "Open **ATS Checker** from the menu.",
+                "With an active paid plan, open **ATS Checker** from the menu.",
                 "Choose a tab: **Use a Saved CV** to pick one you built here, or **Upload a File** to check a CV from anywhere.",
                 "Paste the job description if you have one. This is optional.",
                 "Press the check button and wait about 20 seconds for your report.",
@@ -184,7 +180,7 @@ SECTIONS = [
             ("h3", "Cover letters"),
             ("p", "A cover letter is tailored to one job, so write a new one each time."),
             ("ol", [
-                "Open **Cover Letters** and choose to write a new one.",
+                "With an active paid plan, open **Cover Letters** and choose to write a new one.",
                 "Enter the **Job Title**.",
                 "Pick a **Tone**: Professional, Formal, Executive or Friendly.",
                 "Under **Use My CV**, choose one of your CVs so the letter uses your real experience. This is "
@@ -199,7 +195,7 @@ SECTIONS = [
     {
         "title": "Preview, pay and download",
         "blocks": [
-            ("p", "You only pay when your CV is ready. Until then you can build, edit and preview as much as you like."),
+            ("p", "Choose an active paid plan to create, edit, improve and export your CV. Job listings and applications through the employer's original link remain free."),
             ("h3", "Before you pay"),
             ("p", "At the **Review** step you see a preview of your own CV. The text is blurred and marked "
                   "\"SAMPLE\", so it cannot be copied. It shows that your CV is built and what it will look like. "
@@ -267,7 +263,7 @@ SECTIONS = [
                 ["No verification email", "Check spam, then use Resend verification on the login page"],
                 ["Cannot log in", "Verify your email first. Use Forgot password if you cannot remember it"],
                 ["Upload shows empty or jumbled details", "Upload a plain Word version, or use Build from Scratch"],
-                ["AI says the daily limit is reached", "Free accounts have a daily limit for each feature. Try again tomorrow or upgrade"],
+                ["AI says the daily limit is reached", "CVForge CV and career tools require an active paid plan. Browse vacancies and apply directly through employers for free"],
                 ["AI suggestion failed", "Press the button again, or keep editing by hand. Your work is not lost"],
                 ["Photo will not upload", "Use a JPEG or PNG under 5 MB and tick the consent box"],
                 ["Template did not change", "Pick it again in the Template panel, then download a fresh PDF"],

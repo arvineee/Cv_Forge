@@ -187,24 +187,26 @@ class JobSourcesTests(unittest.TestCase):
         resp = client.get("/career/jobs")
         self.assertEqual(resp.status_code, 200)
         html = resp.get_data(as_text=True)
-        self.assertEqual(html.count("<article"), 6)
-        self.assertIn("See 3 more", html)
+        self.assertEqual(html.count("<article"), 9)
+        self.assertNotIn("See 3 more", html)
         self.assertIn("Current vacancies", html)
         self.assertIn("Explore by profession", html)
         self.assertIn("Other", html)
-        self.assertIn("/auth/register?next=/career/jobs", html)
-        self.assertNotIn("careers.example.org/p", html)  # original links stay behind sign-up
+        self.assertIn("View job &amp; application details", html)
+        self.assertNotIn("careers.example.org/p", html)  # application URLs appear on the public detail page
         self.assertEqual(client.post("/career/jobs/1/save").status_code, 302)  # actions still need login
         self.assertIn("Allow: /career/jobs$", client.get("/robots.txt").get_data(as_text=True))
         self.assertIn("/career/jobs", client.get("/sitemap.xml").get_data(as_text=True))
-        member = self.login()
-        personalized = member.get("/career/jobs/personalized")
+        admin = self.login()
+        personalized = admin.get("/career/jobs/personalized")
         self.assertEqual(personalized.status_code, 200)
         personalized_html = personalized.get_data(as_text=True)
         self.assertIn("Current vacancies", personalized_html)
         self.assertIn("Browse vacancies by category", personalized_html)
         self.assertIn("Other", personalized_html)
-        self.assertGreater(len(member.get("/career/jobs").get_data(as_text=True).split("<article")), 7)
+        free_member = self.login("member@example.com")
+        self.assertEqual(free_member.get("/career/jobs/personalized").status_code, 302)
+        self.assertGreater(len(free_member.get("/career/jobs").get_data(as_text=True).split("<article")), 7)
 
     def test_dashboard_pages_are_noindex(self):
         html = self.login().get("/dashboard").get_data(as_text=True)

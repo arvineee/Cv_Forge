@@ -1,19 +1,24 @@
 {% extends "base_dashboard.html" %}
 {% block title %}My CVs{% endblock %}
 {% block page_title %}My CVs{% endblock %}
-{% block page_subtitle %}Manage and download your resumes{% endblock %}
+{% block page_subtitle %}Your saved CVs and available editing tools{% endblock %}
 {% block page_actions %}
-  <a href="{{ url_for('cv.upload') }}"
-     class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium hover:bg-gray-50 transition">
-    Upload CV
-  </a>
-  <a href="{{ url_for('cv.new_cv') }}"
-     class="inline-flex items-center gap-2 px-4 py-2 rounded-lg gradient-brand text-white text-sm font-semibold hover:opacity-90 transition">
-    + New CV
-  </a>
+  {% if current_user.has_paid_plan or current_user.is_admin %}
+  <a href="{{ url_for('cv.upload') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium hover:bg-gray-50 transition">Upload CV</a>
+  <a href="{{ url_for('cv.new_cv') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg gradient-brand text-white text-sm font-semibold hover:opacity-90 transition">+ New CV</a>
+  {% else %}
+  <a href="{{ url_for('billing.plans') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg gradient-brand text-white text-sm font-semibold">Unlock CV tools</a>
+  {% endif %}
 {% endblock %}
 
 {% block content %}
+{% if not (current_user.has_paid_plan or current_user.is_admin) %}
+<div class="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-4">
+  <h2 class="font-semibold text-gray-900">Your CV tools require a paid plan</h2>
+  <p class="mt-1 text-sm text-gray-600">Your saved CV records remain here. To create, edit, upload, improve, analyse or download a CV, choose an active plan. Browsing vacancies and applying through employers remains free.</p>
+  <a href="{{ url_for('billing.plans') }}" class="inline-flex mt-3 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white">View plans</a>
+</div>
+{% endif %}
 {% if resumes %}
 <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
   {% for resume in resumes %}
@@ -45,6 +50,7 @@
       </span>
     </div>
 
+    {% if current_user.has_paid_plan or current_user.is_admin %}
     <div class="mt-auto flex gap-2 flex-wrap">
       <a href="{{ url_for('cv.wizard_start', resume_id=resume.id) }}"
          class="flex-1 text-center text-sm py-2 px-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition font-medium text-gray-700">
@@ -61,6 +67,7 @@
       </a>
       {% endif %}
     </div>
+    {% endif %}
     <div class="flex gap-2 mt-2">
       {% if resume.is_public or allow_public_link %}
       <a href="{{ url_for('cv.wizard_step', resume_id=resume.id, step='review') }}"
@@ -72,12 +79,14 @@
         🔒 Share
       </span>
       {% endif %}
+      {% if current_user.has_paid_plan or current_user.is_admin %}
       <span class="text-gray-200">|</span>
       <a href="{{ url_for('cv.compare_versions', resume_id=resume.id) }}"
          class="text-xs text-gray-400 hover:text-gray-600 transition">Versions</a>
       <span class="text-gray-200">|</span>
       <a href="{{ url_for('cv.revamp', resume_id=resume.id) }}"
          class="text-xs text-blue-500 hover:text-blue-700 transition font-medium">✨ AI Revamp</a>
+      {% endif %}
       <span class="text-gray-200">|</span>
       <form method="POST" action="{{ url_for('cv.delete', resume_id=resume.id) }}"
             onsubmit="return confirm('Delete this CV? This cannot be undone.')">
@@ -95,16 +104,14 @@
           d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
   </svg>
   <h3 class="text-xl font-semibold text-gray-700 mb-2">No CVs yet</h3>
-  <p class="text-gray-400 mb-6">Create your first professional CV powered by AI</p>
+  <p class="text-gray-400 mb-6">{% if current_user.has_paid_plan or current_user.is_admin %}Create your first professional CV powered by AI{% else %}Choose a paid plan to unlock the CV builder and AI tools. Job browsing and employer applications remain free.{% endif %}</p>
   <div class="flex justify-center gap-3">
-    <a href="{{ url_for('cv.new_cv') }}"
-       class="px-6 py-3 rounded-xl gradient-brand text-white font-semibold hover:opacity-90 transition">
-      Build from Scratch
-    </a>
-    <a href="{{ url_for('cv.upload') }}"
-       class="px-6 py-3 rounded-xl border border-gray-200 bg-white font-semibold hover:bg-gray-50 transition">
-      Upload Existing CV
-    </a>
+    {% if current_user.has_paid_plan or current_user.is_admin %}
+    <a href="{{ url_for('cv.new_cv') }}" class="px-6 py-3 rounded-xl gradient-brand text-white font-semibold hover:opacity-90 transition">Build from Scratch</a>
+    <a href="{{ url_for('cv.upload') }}" class="px-6 py-3 rounded-xl border border-gray-200 bg-white font-semibold hover:bg-gray-50 transition">Upload Existing CV</a>
+    {% else %}
+    <a href="{{ url_for('billing.plans') }}" class="px-6 py-3 rounded-xl gradient-brand text-white font-semibold">View paid plans</a>
+    {% endif %}
   </div>
 </div>
 {% endif %}

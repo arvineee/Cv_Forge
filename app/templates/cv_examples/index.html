@@ -29,9 +29,9 @@
 
   <section class="mt-14 rounded-2xl p-8 text-white gradient-brand">
     <h2 class="text-2xl font-bold">Ready to make your own CV?</h2>
-    <p class="mt-2 text-blue-100 max-w-xl">Build and preview your CV free, then choose a plan when you want to download it.</p>
+    <p class="mt-2 text-blue-100 max-w-xl">CV creation, editing and AI tools require a paid plan. Browse vacancies and apply through employers for free.</p>
     <div class="mt-5 flex flex-wrap gap-3">
-      <a href="{{ url_for('auth.register') }}" class="inline-flex items-center justify-center rounded-full bg-white font-semibold px-6" style="min-height:44px;color:#0B3D6B;">Start free</a>
+      <a href="{{ url_for('billing.plans') }}" class="inline-flex items-center justify-center rounded-full bg-white font-semibold px-6" style="min-height:44px;color:#0B3D6B;">View paid plans</a>
       <a href="{{ url_for('templates_gallery.index') }}" class="inline-flex items-center justify-center rounded-full border border-white/60 font-semibold px-6 text-white" style="min-height:44px;">Browse CV templates</a>
     </div>
   </section>

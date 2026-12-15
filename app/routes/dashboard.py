@@ -9,6 +9,23 @@ from app.models import db, Resume, CoverLetter, ATSReport, AIUsage, Profile, Use
 dashboard_bp = Blueprint("dashboard", __name__)
 
 
+@dashboard_bp.before_request
+def _require_paid_career_tools():
+    paid_endpoints = {
+        "dashboard.career_match", "dashboard.save_match_as_application",
+        "dashboard.interview_prep", "dashboard.job_discovery",
+        "dashboard.save_discovered_job", "dashboard.applications",
+        "dashboard.create_application", "dashboard.update_application",
+        "dashboard.delete_application", "dashboard.career_insights",
+        "dashboard.job_alerts", "dashboard.toggle_job_alert",
+        "dashboard.delete_job_alert",
+    }
+    if request.endpoint not in paid_endpoints:
+        return None
+    from app.services.entitlements import paid_tool_gate
+    return paid_tool_gate()
+
+
 @dashboard_bp.route("/dashboard")
 @login_required
 def index():
@@ -165,6 +182,8 @@ def career_match():
     from app.ai_service import get_ai_service
 
     resumes = Resume.query.filter_by(user_id=current_user.id).order_by(Resume.updated_at.desc()).all()
+    listing_id = request.values.get("job_id", type=int)
+    job_listing = JobOpportunity.query.filter_by(id=listing_id, is_active=True).first() if listing_id else None
     if request.method == "POST":
         resume_id = request.form.get("resume_id", type=int)
         resume = Resume.query.filter_by(id=resume_id, user_id=current_user.id).first() if resume_id else None
@@ -179,10 +198,15 @@ def career_match():
             return redirect(url_for("dashboard.career_match"))
         if len(description) > 8000:
             description = description[:8000]
-        limit = current_app.config.get("GEMINI_FREE_USER_DAILY_LIMIT", 3)
-        if not current_user.is_premium and AIUsage.get_daily_count(current_user.id, "ats_check") >= limit:
-            flash(f"Daily analysis limit reached ({limit}/day). Upgrade your plan or try again tomorrow.", "warning")
-            return redirect(url_for("dashboard.career_match"))
+        from app.services.entitlements import check_daily_limit
+        allowed, limit_message, _, _ = check_daily_limit(
+            current_user, "ats_check",
+            fallback_limit=current_app.config.get("GEMINI_FREE_USER_DAILY_LIMIT", 3),
+            label="CV-to-job match analysis",
+        )
+        if not allowed:
+            flash(limit_message, "warning")
+            return redirect(url_for("dashboard.career_match", job_id=listing_id) if listing_id else url_for("dashboard.career_match"))
         try:
             report = get_ai_service().ats_check(resume=resume, job_description=description, user_id=current_user.id)
             match_score = report.get("match_score")
@@ -205,7 +229,7 @@ def career_match():
                 details={"match_score": match_score, "resume_id": resume.id}))
             db.session.commit()
             flash("Your job match analysis is ready.", "success")
-            return redirect(url_for("dashboard.career_match", result=item.id))
+            return redirect(url_for("dashboard.career_match", result=item.id, job_id=listing_id) if listing_id else url_for("dashboard.career_match", result=item.id))
         except Exception:
             db.session.rollback()
             current_app.logger.exception("Career job-match analysis failed")
@@ -214,8 +238,6 @@ def career_match():
 
     result_id = request.args.get("result", type=int)
     result = JobMatch.query.filter_by(id=result_id, user_id=current_user.id).first() if result_id else None
-    listing_id = request.args.get("job_id", type=int)
-    job_listing = JobOpportunity.query.filter_by(id=listing_id, is_active=True).first() if listing_id else None
     history = JobMatch.query.filter_by(user_id=current_user.id).order_by(JobMatch.created_at.desc()).limit(10).all()
     return render_template("career/match.html", resumes=resumes, result=result, history=history, job_listing=job_listing)
 
@@ -255,8 +277,9 @@ def public_job_detail(job_id):
 
 
 @dashboard_bp.route("/career/jobs/<int:job_id>/interview-prep")
+@login_required
 def interview_prep(job_id):
-    """A free starter interview guide tailored to the vacancy title."""
+    """A paid interview preparation tool tailored to the vacancy title."""
     job = JobOpportunity.query.filter_by(id=job_id, is_active=True).filter(
         or_(JobOpportunity.expires_at.is_(None), JobOpportunity.expires_at >= datetime.utcnow())
     ).first_or_404()
@@ -297,12 +320,11 @@ def _job_board_snapshot():
 @dashboard_bp.route("/jobs")
 @dashboard_bp.route("/career/jobs")
 def public_job_discovery():
-    """Public job search: visitors can browse vacancies before creating an account."""
-    if current_user.is_authenticated:
-        return job_discovery()
+    """Public job search. Every active vacancy is browsable without an account."""
     term = (request.args.get("q") or "").strip()[:100]
     country = (request.args.get("country") or "").strip()[:80]
     location = (request.args.get("location") or "").strip()[:100]
+    profession = (request.args.get("profession") or "").strip()[:80]
     query = JobOpportunity.query.filter_by(is_active=True).filter(
         or_(JobOpportunity.expires_at.is_(None), JobOpportunity.expires_at >= datetime.utcnow())
     )
@@ -315,20 +337,22 @@ def public_job_discovery():
         query = query.filter(JobOpportunity.country.ilike(f"%{country}%"))
     if location:
         query = query.filter(JobOpportunity.location.ilike(f"%{location}%"))
+    if profession:
+        query = query.filter(JobOpportunity.profession == profession)
     total = query.count()
     snapshot = _job_board_snapshot()
-    per_page = 6
-    page = 1
-    pages = 1
+    per_page = 20
+    pages = max(1, (total + per_page - 1) // per_page)
+    page = min(max(1, request.args.get("page", 1, type=int)), pages)
     jobs = query.order_by(JobOpportunity.published_at.desc().nullslast(),
-                          JobOpportunity.created_at.desc()).limit(per_page).all()
+                          JobOpportunity.created_at.desc()).offset((page - 1) * per_page).limit(per_page).all()
     countries = [row[0] for row in db.session.query(JobOpportunity.country)
                  .filter_by(is_active=True).distinct().order_by(JobOpportunity.country).limit(80).all()]
     next_url = request.path + (("?" + request.query_string.decode("utf-8", "ignore"))
                                if request.query_string else "")
     return render_template("career/jobs_public.html", jobs=jobs, total=total,
                            page=page, pages=pages, term=term, country=country,
-                           location=location, countries=countries, next_url=next_url,
+                           location=location, profession=profession, countries=countries, next_url=next_url,
                            snapshot=snapshot)
 
 @dashboard_bp.route("/career/jobs/personalized")

@@ -32,17 +32,23 @@ from app.ai_service import get_ai_service
 
 ats_bp = Blueprint("ats", __name__)
 
+
+@ats_bp.before_request
+def _require_paid_ats_tools():
+    from app.services.entitlements import paid_tool_gate
+    return paid_tool_gate()
+
 ALLOWED_EXTENSIONS = {"pdf", "docx"}
 
 
 def _check_limit():
-    if current_user.is_premium:
-        return True, ""
-    daily = AIUsage.get_daily_count(current_user.id, "ats_check")
-    limit = current_app.config.get("GEMINI_FREE_USER_DAILY_LIMIT", 3)
-    if daily >= limit:
-        return False, f"Daily ATS limit reached ({limit}/day). Upgrade to Pro for unlimited checks."
-    return True, ""
+    from app.services.entitlements import check_daily_limit
+    allowed, message, _, _ = check_daily_limit(
+        current_user, "ats_check",
+        fallback_limit=current_app.config.get("GEMINI_FREE_USER_DAILY_LIMIT", 3),
+        label="ATS checks",
+    )
+    return allowed, message
 
 
 def _allowed_file(filename: str) -> bool:

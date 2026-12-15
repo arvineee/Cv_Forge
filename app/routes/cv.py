@@ -2,9 +2,8 @@
 CVForge AI - CV Blueprint
 
 Fixes applied in this pass:
-- upload() now runs _check_ai_limit() before calling CVParser().parse().
-  Parsing calls Gemini internally, so previously a free user could upload
-  unlimited CVs and burn unlimited AI calls with zero rate limiting.
+- CV creation and uploads are protected by the paid-plan route gate.
+  AI generation and parsing also respect the active plan's configured limits.
 - download("docx") now checks the user's plan (PricingPlan.allow_docx)
   before generating a DOCX. Previously any user, free or paid, could
   download DOCX regardless of plan.
@@ -42,6 +41,14 @@ from app.models import db, Resume, ResumeVersion, Template, ActivityLog, AIUsage
 from app.ai_service import get_ai_service, RevampError
 
 cv_bp = Blueprint("cv", __name__)
+
+
+@cv_bp.before_request
+def _require_paid_cv_tools():
+    if request.endpoint in {"cv.list_cvs", "cv.delete"}:
+        return None
+    from app.services.entitlements import paid_tool_gate
+    return paid_tool_gate()
 
 # Fields the AI Revamp response is allowed to write back onto a Resume.
 # Anything else in the AI's JSON is ignored, even if it happens to match
@@ -87,12 +94,13 @@ def _resume_meets_completion_criteria(resume):
 
 
 def _check_ai_limit(feature: str) -> tuple:
-    if current_user.is_premium:
-        return True, ""
-    daily = AIUsage.get_daily_count(current_user.id, feature)
-    limit = current_app.config["GEMINI_FREE_USER_DAILY_LIMIT"]
-    if daily >= limit:
-        return False, f"Daily limit reached ({limit}/day). Upgrade to Pro for unlimited access."
+    from app.services.entitlements import check_daily_limit
+    allowed, message, _, _ = check_daily_limit(
+        current_user, feature,
+        fallback_limit=current_app.config.get("GEMINI_FREE_USER_DAILY_LIMIT", 3),
+    )
+    if not allowed:
+        return False, message
     if AIUsage.get_total_daily_count() >= current_app.config["GEMINI_DAILY_LIMIT"]:
         return False, "AI service is temporarily busy. Please try again later."
     return True, ""
@@ -122,9 +130,7 @@ def _has_active_paid_plan() -> bool:
 
 
 def _can_download() -> bool:
-    """The actual paywall moment now — everyone gets full dashboard/wizard
-    access regardless of payment status, and only hits a paywall here,
-    at download time, with the watermarked preview shown instead."""
+    """Downloads require an active paid plan, like the other CV tools."""
     return _has_active_paid_plan()
 
 
@@ -421,9 +427,8 @@ def _wizard_prev_step(step: str) -> "str | None":
 
 
 def _detect_gaps(resume) -> list:
-    """Cheap, non-AI heuristic pass over the resume. Used to give free-tier
-    users something concrete ("here's what's weak") without burning an AI
-    call — and to entice them toward the real AI Coach on Pro+."""
+    """Cheap, non-AI heuristic pass over the resume. Used by paid plans
+    that include a rule-based gaps checklist without consuming an AI call."""
     gaps = []
     summary = (resume.professional_summary or "").strip()
     if not summary:
@@ -1165,9 +1170,8 @@ def download(resume_id, fmt):
     if fmt not in ("pdf", "docx"):
         abort(400)
 
-    # The paywall now lives here, not at login/dashboard access. Everyone
-    # can build a full CV for free; paying is only required to get the
-    # actual file out.
+    # CV creation and editing are paid tools; this additional check
+    # ensures downloads also require an active, unexpired paid plan.
     if not _can_download():
         flash("Subscribe to a plan to download your CV. You can preview it first below.", "warning")
         return redirect(url_for("cv.wizard_step", resume_id=resume_id, step="review"))
