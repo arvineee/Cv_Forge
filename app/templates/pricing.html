@@ -64,9 +64,9 @@
         </ul>
 
         {% if plan.price_kes == 0 %}
-        <a href="{{ url_for('auth.register') }}"
+        <a href="{{ url_for('dashboard.public_job_discovery') }}"
            class="block w-full text-center py-3 border-2 border-gray-200 rounded-xl font-semibold text-gray-700 hover:bg-gray-50 transition text-sm">
-          Get Started Free
+          Browse Free Jobs
         </a>
         {% else %}
         <div x-data="{open: {{ 'true' if selected_plan_slug == plan.slug else 'false' }}}" class="relative">
