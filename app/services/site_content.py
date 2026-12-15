@@ -14,7 +14,7 @@ SITE_NAME = "CVForge AI"
 
 HOME_TITLE = "CVForge: Online CV Builder, Resume Maker & CV Generator"
 HOME_DESCRIPTION = (
-    "Start free: an online CV creator and resume maker with AI. Build an ATS-friendly CV, improve an old resume, write cover letters, download PDF or Word."
+    "Paid CV and resume tools with AI-assisted writing, ATS checks, job matching and cover letters. Browse vacancies and apply through employers for free."
 )
 # The 9 original phrases come first and must stay (tests pin them). The rest cover the
 # other names people search for. Search engines mostly ignore the keywords tag, so the
@@ -43,8 +43,8 @@ PRICING_KEYWORDS = (
     "online CV builder, resume generator"
 )
 REGISTER_KEYWORDS = (
-    "free CV maker, free resume builder account, create a CV online, make a resume online, "
-    "start free CV builder, CV creator, resume maker"
+    "paid CV maker, resume builder account, create a CV online, make a resume online, "
+    "CV creator, resume maker"
 )
 GUIDE_KEYWORDS = (
     "how to make a CV, how to write a CV, how to make a resume online, CV writing guide, "
@@ -74,9 +74,8 @@ LANDING_FAQS = [
     ),
     (
         "Is there a free CV maker or resume creator online?",
-        "You can start free. Create an account, build your CV with the guided builder and preview it "
-        "at no cost. A paid plan is only needed for the clean PDF download, Word (DOCX) on eligible "
-        "plans and more of the AI tools. Current plans are on the pricing page.",
+        "CV creation, editing, AI writing, ATS checking and downloads are paid CVForge tools. You can browse "
+        "vacancies and follow the employer's original application link without paying. Current plans are on the pricing page.",
     ),
     (
         "Can AI generate my CV or resume for me?",
@@ -92,9 +91,8 @@ LANDING_FAQS = [
     ),
     (
         "Do I need to pay to try it?",
-        "No. You can create an account, build a CV and preview it for free. A paid plan unlocks the "
-        "clean PDF download and more of the AI tools, and Word (DOCX) downloads are included on "
-        "eligible plans. Current prices are on the pricing page.",
+        "A CVForge account is free to create, but CV and career tools require an active paid plan. Browsing "
+        "vacancies and applying through the employer's original link remain free. Current prices are on the pricing page.",
     ),
     (
         "Which payment methods do you accept, and can I pay from outside Kenya?",
