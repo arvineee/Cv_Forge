@@ -149,6 +149,7 @@
     <nav class="pub-nav hidden md:flex items-center gap-8" style="font-weight: 500; color: var(--ink-2);" aria-label="Main">
       <a href="#how" class="hover:underline">How it works</a>
       <a href="{{ url_for('templates_gallery.index') }}" class="hover:underline">Templates</a>
+      <a href="{{ url_for('dashboard.public_job_discovery') }}" class="hover:underline">Jobs</a>
       <a href="{{ url_for('main.pricing') }}" class="hover:underline">Pricing</a>
       <a href="{{ url_for('main.about') }}" class="hover:underline">About</a>
     </nav>
@@ -172,6 +173,7 @@
     <ul class="flex flex-col" style="font-weight: 500;">
       <li><a href="#how" @click="open = false" class="flex items-center" style="min-height: 48px; border-bottom: 1px solid var(--line);">How it works</a></li>
       <li><a href="{{ url_for('templates_gallery.index') }}" class="flex items-center" style="min-height: 48px; border-bottom: 1px solid var(--line);">Templates</a></li>
+      <li><a href="{{ url_for('dashboard.public_job_discovery') }}" class="flex items-center" style="min-height: 48px; border-bottom: 1px solid var(--line);">Browse jobs</a></li>
       <li><a href="{{ url_for('main.pricing') }}" class="flex items-center" style="min-height: 48px; border-bottom: 1px solid var(--line);">Pricing</a></li>
       <li><a href="{{ url_for('main.about') }}" class="flex items-center" style="min-height: 48px;">About</a></li>
       {% if not current_user.is_authenticated %}
@@ -202,6 +204,7 @@
       <div class="flex flex-col sm:flex-row gap-3" style="margin-top: 32px;">
         <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Build my CV free</a>
         <a href="{{ url_for('templates_gallery.index') }}" class="btn btn-ghost">Browse templates</a>
+        <a href="{{ url_for('dashboard.public_job_discovery') }}" class="btn btn-ghost">Explore current jobs</a>
       </div>
       <p style="margin-top: 16px; font-size: 14px; color: var(--ink-2);">Build and preview free. Choose a plan when you want to download. Pay by debit or credit card (Paystack), or M-Pesa in Kenya.</p>
     </div>
@@ -496,7 +499,8 @@
     <div>
       <p style="color: var(--navy); font-weight: 600; margin-bottom: 12px;">Product</p>
       <ul style="display: grid; gap: 8px; font-size: 15px; padding: 0; list-style: none;">
-        <li><a href="{{ url_for('templates_gallery.index') }}" class="hover:underline">Templates</a></li>
+        <li><a href="{{ url_for('templates_gallery.index') }}" class="hover:underline">Templates</a>
+        <li><a href="{{ url_for('dashboard.public_job_discovery') }}" class="hover:underline">Browse jobs</a></li>
         <li><a href="{{ url_for('cv_examples.index') }}" class="hover:underline">CV examples</a></li>
         <li><a href="{{ url_for('free_ats.checker') }}" class="hover:underline">Free ATS checker</a></li>
         <li><a href="{{ url_for('main.pricing') }}" class="hover:underline">Pricing</a></li>

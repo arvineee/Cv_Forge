@@ -745,3 +745,21 @@ body nav[aria-label="Primary"] a, body nav[aria-label="Primary"] button { transi
  .cvf-career-refresh :where(.flex.flex-wrap){row-gap:9px}
 }
 @media(prefers-reduced-motion:reduce){.cvf-career-refresh *{transition:none!important}}
+
+
+/* Current vacancy overview — shared by public and signed-in job discovery. */
+.jobx-snapshot{display:grid;gap:18px;margin:18px 0 22px}
+.jobx-snapshot-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.jobx-snapshot-stats>div{display:flex;min-width:0;flex-direction:column;gap:5px;padding:17px 18px;border:1px solid #e4eaf2;border-radius:15px;background:#fff;box-shadow:0 4px 16px rgba(20,36,59,.035)}
+.jobx-snapshot-stats strong{color:#172b49;font-size:clamp(21px,3vw,29px);font-weight:900;line-height:1.1}
+.jobx-snapshot-stats span{color:#748198;font-size:11px;font-weight:700}
+.jobx-category-browser{display:grid;grid-template-columns:minmax(190px,.7fr) minmax(0,2fr);gap:18px;align-items:start;padding:20px;border:1px solid #e4eaf2;border-radius:17px;background:linear-gradient(135deg,#fff 0%,#f7faff 100%)}
+.jobx-category-browser h2{margin:6px 0 4px;color:#1c2e49;font-size:17px;font-weight:850}
+.jobx-category-browser p{margin:0;color:#7a879b;font-size:11px;line-height:1.6}
+.jobx-category-chips{display:flex;flex-wrap:wrap;gap:8px}
+.jobx-category-chips a{display:inline-flex;align-items:center;gap:9px;max-width:100%;padding:8px 11px;border:1px solid #e0e7f1;border-radius:10px;background:#fff;color:#50617b;font-size:10px;font-weight:750;text-decoration:none;transition:border-color .15s,background .15s}
+.jobx-category-chips a:hover,.jobx-category-chips a[aria-current=true]{border-color:#9bb9e8;background:#edf4ff;color:#285eaa}
+.jobx-category-chips a b{display:inline-grid;min-width:21px;height:21px;place-items:center;border-radius:7px;background:#edf2f8;color:#284b7b;font-size:10px}
+.jobx-category-chips .jobx-category-all{background:#172b49;color:#fff;border-color:#172b49}
+@media(max-width:900px){.jobx-snapshot-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.jobx-category-browser{grid-template-columns:1fr}}
+@media(max-width:520px){.jobx-snapshot-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.jobx-snapshot-stats>div{padding:14px}.jobx-category-browser{padding:15px}.jobx-category-chips a{flex:1 1 calc(50% - 8px);justify-content:space-between}}

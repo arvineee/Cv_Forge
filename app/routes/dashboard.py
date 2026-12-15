@@ -3,7 +3,7 @@ from flask import Blueprint, render_template, request, flash, redirect, url_for,
 from flask_login import login_required, current_user
 from datetime import date, datetime
 from urllib.parse import urlparse
-from sqlalchemy import or_
+from sqlalchemy import or_, func
 from app.models import db, Resume, CoverLetter, ATSReport, AIUsage, Profile, UserSettings, PricingPlan, ActivityLog, JobApplication, JobMatch, JobOpportunity, JobAlertPreference, JobAlertDelivery, Notification, PageVisit
 
 dashboard_bp = Blueprint("dashboard", __name__)
@@ -262,6 +262,35 @@ def interview_prep(job_id):
     ).first_or_404()
     return render_template("career/interview_prep.html", job=job)
 
+def _job_board_snapshot():
+    """Current, non-expired vacancy totals and the leading profession categories."""
+    now = datetime.utcnow()
+    active = JobOpportunity.query.filter_by(is_active=True).filter(
+        or_(JobOpportunity.expires_at.is_(None), JobOpportunity.expires_at >= now)
+    )
+    total = active.count()
+    categories = (db.session.query(
+        func.coalesce(JobOpportunity.profession, "Other").label("category"),
+        func.count(JobOpportunity.id).label("vacancies"),
+    ).filter(
+        JobOpportunity.is_active.is_(True),
+        or_(JobOpportunity.expires_at.is_(None), JobOpportunity.expires_at >= now),
+    ).group_by("category").order_by(func.count(JobOpportunity.id).desc(), "category").limit(10).all())
+    remote = active.filter(JobOpportunity.work_mode.ilike("remote")).count()
+    countries = db.session.query(JobOpportunity.country).filter(
+        JobOpportunity.is_active.is_(True),
+        or_(JobOpportunity.expires_at.is_(None), JobOpportunity.expires_at >= now),
+    ).distinct().count()
+    employers = db.session.query(JobOpportunity.company_name).filter(
+        JobOpportunity.is_active.is_(True),
+        or_(JobOpportunity.expires_at.is_(None), JobOpportunity.expires_at >= now),
+        JobOpportunity.company_name.isnot(None),
+    ).distinct().count()
+    return {"active_total": total, "category_counts": categories,
+            "remote_total": remote, "country_total": countries,
+            "employer_total": employers}
+
+
 # ── Job discovery ─────────────────────────────────────────────────
 
 
@@ -287,6 +316,7 @@ def public_job_discovery():
     if location:
         query = query.filter(JobOpportunity.location.ilike(f"%{location}%"))
     total = query.count()
+    snapshot = _job_board_snapshot()
     per_page = 6
     page = 1
     pages = 1
@@ -298,7 +328,8 @@ def public_job_discovery():
                                if request.query_string else "")
     return render_template("career/jobs_public.html", jobs=jobs, total=total,
                            page=page, pages=pages, term=term, country=country,
-                           location=location, countries=countries, next_url=next_url)
+                           location=location, countries=countries, next_url=next_url,
+                           snapshot=snapshot)
 
 @dashboard_bp.route("/career/jobs/personalized")
 @login_required
@@ -350,13 +381,14 @@ def job_discovery():
             jobs.sort(key=lambda job: (job_scores[job.id]["score"], job.published_at or job.created_at), reverse=True)
             jobs = jobs[:60]
     countries = [row[0] for row in db.session.query(JobOpportunity.country).filter_by(is_active=True).distinct().order_by(JobOpportunity.country).limit(80).all()]
+    snapshot = _job_board_snapshot()
     from app.services.job_taxonomy import PROFESSIONS, LEVELS
     return render_template("career/jobs.html", jobs=jobs, term=term, country=country, location=location,
         countries=countries, professions=list(PROFESSIONS.keys()), profession=profession,
         levels=list(LEVELS.keys()) + ["Experienced", "Not specified"], level=level,
         work_mode=work_mode, employment_type=employment_type, sort=sort,
         resumes=resumes, selected_resume=selected_resume, selected_resume_id=selected_resume_id,
-        job_scores=job_scores)
+        job_scores=job_scores, snapshot=snapshot)
 
 
 @dashboard_bp.route("/career/jobs/<int:job_id>/save", methods=["POST"])
