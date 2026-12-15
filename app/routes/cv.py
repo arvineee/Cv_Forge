@@ -95,12 +95,13 @@ def _resume_meets_completion_criteria(resume):
 
 
 def _check_ai_limit(feature: str) -> tuple:
-    if current_user.is_premium:
-        return True, ""
-    daily = AIUsage.get_daily_count(current_user.id, feature)
-    limit = current_app.config["GEMINI_FREE_USER_DAILY_LIMIT"]
-    if daily >= limit:
-        return False, f"Daily limit reached ({limit}/day). Upgrade to Pro for unlimited access."
+    from app.services.entitlements import check_daily_limit
+    allowed, message, _, _ = check_daily_limit(
+        current_user, feature,
+        fallback_limit=current_app.config.get("GEMINI_FREE_USER_DAILY_LIMIT", 3),
+    )
+    if not allowed:
+        return False, message
     if AIUsage.get_total_daily_count() >= current_app.config["GEMINI_DAILY_LIMIT"]:
         return False, "AI service is temporarily busy. Please try again later."
     return True, ""
