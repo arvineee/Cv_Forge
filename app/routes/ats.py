@@ -32,6 +32,12 @@ from app.ai_service import get_ai_service
 
 ats_bp = Blueprint("ats", __name__)
 
+
+@ats_bp.before_request
+def _require_paid_ats_tools():
+    from app.services.entitlements import paid_tool_gate
+    return paid_tool_gate()
+
 ALLOWED_EXTENSIONS = {"pdf", "docx"}
 
 
