@@ -64,3 +64,15 @@ def check_daily_limit(user, feature, fallback_limit=3, *, label=None):
         "ats_check": "ATS checks",
     }.get(feature, feature.replace("_", " "))
     return False, f"Daily {feature_label} limit reached ({limit}/day). upgrade your plan or add AI credits for more access.", used, limit
+
+
+def paid_tool_gate():
+    """Return a plan-page redirect when a user lacks active paid access."""
+    from flask import flash, redirect, url_for
+    from flask_login import current_user
+    if not current_user.is_authenticated:
+        return None
+    if getattr(current_user, "is_admin", False) or getattr(current_user, "has_paid_plan", False):
+        return None
+    flash("This is a paid CVForge tool. Choose a plan to unlock it. Browsing vacancies and applying on the employer's website remain free.", "warning")
+    return redirect(url_for("billing.plans"))
