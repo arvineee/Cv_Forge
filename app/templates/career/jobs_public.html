@@ -67,7 +67,7 @@
         <p class="text-sm text-gray-600 leading-relaxed">{{ job.description|truncate(160) }}</p>
         <div class="flex flex-wrap items-center gap-2 mt-auto pt-2">
           <a href="{{ url_for('dashboard.public_job_detail', job_id=job.id) }}" class="btn btn-primary btn-sm">View job &amp; application details →</a>
-          <a href="{{ url_for('auth.register', next=url_for('dashboard.career_match', job_id=job.id)) }}" class="btn btn-soft btn-sm">Prepare with paid CV tools</a>
+          <a href="{{ url_for('dashboard.career_match', job_id=job.id) }}" class="btn btn-soft btn-sm">Prepare with paid CV tools</a>
         </div>
       </article>
       {% else %}
