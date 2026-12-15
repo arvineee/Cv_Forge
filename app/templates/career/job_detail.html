@@ -88,11 +88,11 @@
           </div>
           <div class="grid sm:grid-cols-2 gap-4">
             <div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5">
-              <span class="text-xs font-bold uppercase tracking-wider text-emerald-800">Start here · Free preview</span>
-              <h3 class="font-bold text-slate-900 text-lg mt-2">See how your CV fits this role</h3>
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-800">Paid CV tool</span>
+              <h3 class="font-bold text-slate-900 text-lg mt-2">Analyse how your CV fits this role</h3>
               <p class="text-sm text-slate-600 mt-2">Identify relevant experience, matching skills and areas you may want to explain more clearly.</p>
               {% if current_user.is_authenticated %}
-                <a href="{{ url_for('dashboard.career_match', job_id=job.id) }}" class="cvf-cta-button cvf-cta-match mt-4 inline-flex rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">Check my CV match →</a>
+                <a href="{{ url_for('dashboard.career_match', job_id=job.id) }}" class="cvf-cta-button cvf-cta-match mt-4 inline-flex rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">Check my CV match · Paid →</a>
               {% else %}
                 <a href="{{ url_for('auth.login', next=url_for('dashboard.career_match', job_id=job.id)) }}" class="mt-4 inline-flex rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">Sign in to check my match →</a>
               {% endif %}
@@ -140,7 +140,7 @@
           <p class="text-sm text-slate-600 mt-2">When you're ready, continue to the original listing and follow the employer's application instructions.</p>
           <a href="{{ job.url }}" target="_blank" rel="nofollow noopener noreferrer" class="mt-5 flex w-full items-center justify-center rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white hover:bg-emerald-700">Continue to employer application ↗</a>
           {% if current_user.is_authenticated %}
-            <form method="POST" action="{{ url_for('dashboard.save_discovered_job', job_id=job.id) }}" class="mt-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="w-full rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Save this opportunity</button></form>
+            <form method="POST" action="{{ url_for('dashboard.save_discovered_job', job_id=job.id) }}" class="mt-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="w-full rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Save to paid Career Workspace</button></form>
           {% else %}
             <a href="{{ url_for('auth.login', next=url_for('dashboard.public_job_detail', job_id=job.id)) }}" class="mt-3 flex w-full items-center justify-center rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Sign in to save this job</a>
           {% endif %}
