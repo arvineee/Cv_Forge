@@ -12,11 +12,11 @@
 
 <main class="max-w-4xl mx-auto px-5 sm:px-8 py-10 pb-20">
   <nav aria-label="Breadcrumb" class="text-sm text-gray-500 mb-4">
-    <a href="{{ url_for('main.index') }}" class="hover:underline">Home</a> <span aria-hidden="true">/</span> Free ATS resume checker
+    <a href="{{ url_for('main.index') }}" class="hover:underline">Home</a> <span aria-hidden="true">/</span> ATS resume checker
   </nav>
-  <h1 class="text-3xl sm:text-4xl font-bold" style="color:#0B3D6B;">Free ATS Resume Checker</h1>
+  <h1 class="text-3xl sm:text-4xl font-bold" style="color:#0B3D6B;">ATS Resume Checker</h1>
   <p class="text-gray-600 mt-3 text-lg max-w-2xl">
-    Paste your CV and get a score out of 100 in seconds, with clear fixes. No sign-up, and we do not save what you paste.
+    Review your CV with CVForge's paid ATS tools. Get structured feedback on formatting, relevant keywords and improvements. Vacancy browsing and employer applications remain free.
   </p>
 
   {% if error %}
@@ -107,25 +107,13 @@
   </section>
   {% endif %}
 
-  <section class="mt-10" aria-labelledby="form-heading">
-    <h2 id="form-heading" class="text-xl font-bold" style="color:#0B3D6B;">{% if result %}Edit and check again{% else %}Check your CV{% endif %}</h2>
-    <form method="post" action="{{ url_for('free_ats.checker') }}#result" class="mt-4 space-y-5" autocomplete="off">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div>
-        <label for="cv_text" class="block font-semibold text-gray-900">Paste your CV text</label>
-        <textarea id="cv_text" name="cv_text" rows="12" maxlength="{{ max_cv }}" required
-                  class="mt-2 w-full rounded-xl border border-gray-300 p-3 text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Copy everything from your CV and paste it here, including your contact details and headings.">{{ cv_text }}</textarea>
-      </div>
-      <div>
-        <label for="job_description" class="block font-semibold text-gray-900">Job description <span class="font-normal text-gray-500">(optional)</span></label>
-        <textarea id="job_description" name="job_description" rows="6" maxlength="{{ max_jd }}"
-                  class="mt-2 w-full rounded-xl border border-gray-300 p-3 text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Paste a job post to see which of its keywords your CV is missing.">{{ jd_text }}</textarea>
-      </div>
-      <button type="submit" class="pub-btn" style="min-height:48px;padding:0 28px;">Check my CV</button>
-      <p class="text-xs text-gray-500">We use your text only to work out this result and we do not store it. This check runs without AI and does not send your CV to any other service.</p>
-    </form>
+  <section class="mt-8 rounded-2xl border border-blue-200 bg-blue-50 p-6 sm:p-8" aria-labelledby="paid-tool-heading">
+    <h2 id="paid-tool-heading" class="text-2xl font-bold" style="color:#0B3D6B;">Unlock the ATS checker</h2>
+    <p class="mt-2 max-w-2xl text-gray-700">ATS checking, CV creation and improvement, job matching, cover letters and interview preparation are paid CVForge tools. Choose an available plan to use them.</p>
+    <div class="mt-5 flex flex-wrap gap-3">
+      <a href="{{ url_for('billing.plans') }}" class="inline-flex items-center justify-center rounded-full bg-blue-700 px-6 font-semibold text-white" style="min-height:46px;">View plans</a>
+      <a href="{{ url_for('dashboard.public_job_discovery') }}" class="inline-flex items-center justify-center rounded-full border border-gray-300 bg-white px-6 font-semibold text-gray-800" style="min-height:46px;">Browse free jobs</a>
+    </div>
   </section>
 
   <section class="mt-14" aria-labelledby="checks-heading">
