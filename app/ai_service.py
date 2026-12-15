@@ -661,8 +661,8 @@ CVForge AI — Product Facts (use these, don't invent anything not listed here):
 - AI Revamp rewrites your professional summary, work experience bullets, and skills
 - ATS Checker: analyze a saved CV or upload a file directly, with or without a job description
 - Download as PDF (all plans) or DOCX (Pro only)
-- Free plan: limited daily AI generations, limited templates, no DOCX export
-- Pro plan: unlimited AI generations, all templates, DOCX export, version history, AI career coach
+- Free access: browse all job listings, view vacancy details, and follow employer application links. No CV or career tools are included in the Free tier.
+- Paid plans: CV creation/editing, AI CV writing and revamp, ATS checks, job matching, cover letters, interview preparation and other career tools, with plan-specific limits and exports.
 - Payment: debit or credit card via Paystack (international cards accepted, charged in KES), or M-Pesa (STK Push) in Kenya
 - Subscriptions run for the period paid for (weekly, monthly or yearly, starting from payment) and do not auto-renew
 - Support contact: use the in-app support page; there is no phone support
