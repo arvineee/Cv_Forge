@@ -6,6 +6,14 @@ from app.models import db, Resume, CoverLetter
 api_bp = Blueprint("api", __name__)
 
 
+@api_bp.before_request
+def _require_paid_resume_api():
+    if request.endpoint == "api.me":
+        return None
+    from app.services.entitlements import paid_tool_gate
+    return paid_tool_gate()
+
+
 @api_bp.route("/resumes")
 @login_required
 def list_resumes():
