@@ -45,7 +45,7 @@ cv_bp = Blueprint("cv", __name__)
 
 @cv_bp.before_request
 def _require_paid_cv_tools():
-    if request.endpoint in {"cv.list_cvs", "cv.start", "cv.delete"}:
+    if request.endpoint in {"cv.list_cvs", "cv.delete"}:
         return None
     from app.services.entitlements import paid_tool_gate
     return paid_tool_gate()
