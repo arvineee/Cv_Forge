@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Find Jobs in Kenya & Africa: Latest Vacancies in One Place | CVForge{% endblock %}
-{% block meta_description %}Browse the latest job vacancies from trusted sources pooled in one place. Search by title, country or city, then match your CV and track every application. Free to join.{% endblock %}
-{% block robots %}{% if term or country or location %}noindex, follow{% else %}index, follow, max-image-preview:large{% endif %}{% endblock %}
+{% block meta_description %}Browse the latest job vacancies from trusted sources pooled in one place. Search by title, country or city, then follow the employer's original application link. Job browsing and direct applications are free; CVForge tools are paid.{% endblock %}
+{% block robots %}{% if term or country or location or profession %}noindex, follow{% else %}index, follow, max-image-preview:large{% endif %}{% endblock %}
 {% block canonical %}{{ site_url }}/career/jobs{% endblock %}
 {% block body %}
 <div class="cvf-career-refresh">
