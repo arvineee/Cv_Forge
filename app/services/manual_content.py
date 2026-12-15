@@ -35,8 +35,7 @@ SECTIONS = [
             ]),
             ("h3", "Cost in one minute"),
             ("ul", [
-                "Building, AI writing help and ATS checks are free to use. Free accounts get a limited number of "
-                "AI uses per day for each feature (currently 3).",
+                "CV creation, editing, AI writing, ATS checks, cover letters, interview preparation and career workspace tools require an active paid plan.",
                 "An active paid plan unlocks the tools included in that plan. PDF and Word (DOCX) exports depend on plan permissions. The Plans page shows current prices and features.",
                 "Job listings, job details and the employer's original application link remain free. CVForge does not charge an application fee for applying on an employer's website.",
             ]),
