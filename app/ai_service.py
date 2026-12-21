@@ -21,6 +21,7 @@ Fixes applied in this pass:
 import hashlib
 import json
 import re
+import time
 from flask import current_app, g
 
 
@@ -197,6 +198,45 @@ class AIService:
         self.model_name = current_app.config.get("GEMINI_MODEL", self.MODEL)
         self._client = None
 
+
+    def _model_candidates(self) -> list:
+        """Return unique Gemini models in primary-then-fallback order."""
+        configured = current_app.config.get("GEMINI_FALLBACK_MODELS", "")
+        if isinstance(configured, str):
+            fallbacks = [item.strip() for item in configured.split(",") if item.strip()]
+        else:
+            fallbacks = list(configured or [])
+        ordered = [self.model_name] + fallbacks
+        return list(dict.fromkeys(model for model in ordered if model))
+
+    @staticmethod
+    def _is_retryable_provider_error(exc: Exception) -> bool:
+        """Recognise transient provider overload, rate limits and transport failures."""
+        status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+        response = getattr(exc, "response", None)
+        if status is None and response is not None:
+            status = getattr(response, "status_code", None)
+        try:
+            status = int(status)
+        except (TypeError, ValueError):
+            status = None
+        if status in {408, 429, 500, 502, 503, 504}:
+            return True
+        if isinstance(exc, (TimeoutError, ConnectionError)):
+            return True
+        # google-genai exception classes vary by SDK version. Inspect their
+        # structured message without treating auth/invalid-argument errors as
+        # capacity failures.
+        message = str(exc).lower()
+        transient_markers = (
+            "503", "unavailable", "high demand", "overloaded",
+            "429", "resource_exhausted", "rate limit", "too many requests",
+            "502", "bad gateway", "504", "gateway timeout",
+            "408", "deadline exceeded", "timed out", "timeout",
+            "connection reset", "connection aborted",
+        )
+        return any(marker in message for marker in transient_markers)
+
     def _get_client(self):
         if self._client is None:
             from google import genai
@@ -223,11 +263,44 @@ class AIService:
         generation_config = dict(config or {})
         if system_instruction:
             generation_config["system_instruction"] = system_instruction
-        response = self._get_client().models.generate_content(
-            model=self.model_name,
-            contents=prompt,
-            config=types.GenerateContentConfig(**generation_config),
-        )
+        # Try the configured primary model first, then Gemini-only fallbacks.
+        # Only availability/rate-limit/timeout failures trigger a model switch;
+        # authentication, permission, invalid-request and quota errors are surfaced.
+        response = None
+        last_error = None
+        for model in self._model_candidates():
+            try:
+                response = self._get_client().models.generate_content(
+                    model=model,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(**generation_config),
+                )
+                if model != self.model_name:
+                    current_app.logger.warning(
+                        "Gemini failover succeeded: feature=%s model=%s",
+                        feature, model
+                    )
+                break
+            except Exception as exc:
+                last_error = exc
+                if not self._is_retryable_provider_error(exc):
+                    current_app.logger.exception(
+                        "Gemini request failed with non-retryable error: feature=%s model=%s",
+                        feature, model
+                    )
+                    raise
+                current_app.logger.warning(
+                    "Gemini model temporarily unavailable; trying next model: "
+                    "feature=%s model=%s error=%s",
+                    feature, model, type(exc).__name__
+                )
+
+        if response is None:
+            current_app.logger.error(
+                "All configured Gemini models failed: feature=%s tried=%s",
+                feature, ",".join(self._model_candidates())
+            )
+            raise last_error or RuntimeError("All configured Gemini models failed.")
 
         result = response.text or ""
         if not result.strip():
