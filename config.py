@@ -57,6 +57,10 @@ class Config:
     # Keep this model configurable: verify availability and regional access
     # against Google's current model catalogue before production rollout.
     GEMINI_MODEL = os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite"
+    # Ordered Gemini-only fallback models. Keep the primary model first.
+    GEMINI_FALLBACK_MODELS = os.environ.get(
+        "GEMINI_FALLBACK_MODELS", "gemini-4-hydrogen,gemini-3.8-flash"
+    )
     GEMINI_DAILY_LIMIT = int(os.environ.get("GEMINI_DAILY_LIMIT", 1400))
     GEMINI_FREE_USER_DAILY_LIMIT = int(os.environ.get("GEMINI_FREE_USER_DAILY_LIMIT", 3))
 
