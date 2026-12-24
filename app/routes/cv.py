@@ -814,8 +814,9 @@ def upload():
         db.session.commit()
 
         if not parsed_name and not normalized_work and not parsed.get("education"):
-            flash("CV uploaded, but we couldn't automatically extract its content. "
-                  "You may need to fill in details manually before revamping.", "warning")
+            flash("Your CV file was saved, but we couldn't extract enough readable text. "
+                  "If it is a scanned PDF, OCR requires the server's Tesseract package. "
+                  "You can still complete the CV manually; your original upload is preserved.", "warning")
         else:
             flash("CV uploaded successfully! You can now revamp it with AI.", "success")
         # If anything essential is missing, ask for it before the AI revamp runs.
