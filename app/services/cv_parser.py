@@ -992,7 +992,7 @@ class CVParser:
                         page_text = ""
                     if page_text.strip():
                         chunks.append(page_text)
-                text = re.sub(r"\\n{3,}", "\\n\\n", "\\n".join(chunks)).strip()
+                text = re.sub(r"\n{3,}", "\n\n", "\n".join(chunks)).strip()
         except (ImportError, ValueError):
             raise
         except Exception as exc:
