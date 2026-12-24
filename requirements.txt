@@ -16,3 +16,8 @@ pymysql>=1.1.0
 psycopg2-binary
 
 pypdf==7.3.1
+
+# OCR support for scanned/image-only PDF uploads
+PyMuPDF>=1.24.0
+pytesseract>=0.3.10
+Pillow>=10.0.0
