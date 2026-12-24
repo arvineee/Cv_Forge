@@ -52,6 +52,20 @@ try:
 except ImportError:
     DocxDocument = None
 
+# Optional OCR support for scanned/image-only PDFs. The Python packages are
+# declared in requirements.txt; the host must also provide the Tesseract binary.
+try:
+    import fitz  # PyMuPDF
+except ImportError:
+    fitz = None
+
+try:
+    import pytesseract
+    from PIL import Image
+except ImportError:
+    pytesseract = None
+    Image = None
+
 
 if PYDANTIC_AVAILABLE:
     class PersonalInfoSchema(BaseModel):
@@ -952,19 +966,70 @@ class CVParser:
     # ── Text Extractors ─────────────────────────────────────
 
     def _read_pdf(self, path: str) -> str:
+        """Extract selectable PDF text, then OCR image-only pages when available.
+
+        Do not hide corrupt/encrypted PDF errors as an empty successful parse:
+        callers can preserve the original upload and report the failure clearly.
+        """
         if not pypdf:
-            raise ImportError("pypdf required for PDF parsing")
-        chunks = []
+            raise ImportError("pypdf is not installed; install the project requirements")
+
         try:
             with open(path, "rb") as f:
-                reader = pypdf.PdfReader(f)
-                for page in reader.pages:
-                    t = page.extract_text()
-                    if t:
-                        chunks.append(t)
-            return re.sub(r"\n{3,}", "\n\n", "\n".join(chunks)).strip()
-        except Exception as e:
-            logger.error(f"PDF read error: {e}")
+                reader = pypdf.PdfReader(f, strict=False)
+                if reader.is_encrypted:
+                    try:
+                        if not reader.decrypt(""):
+                            raise ValueError("PDF is password-protected")
+                    except Exception as exc:
+                        raise ValueError("PDF is password-protected and cannot be parsed") from exc
+                chunks = []
+                for page_number, page in enumerate(reader.pages, start=1):
+                    try:
+                        page_text = page.extract_text() or ""
+                    except Exception as exc:
+                        logger.warning("PDF text extraction failed on page %s: %s", page_number, exc)
+                        page_text = ""
+                    if page_text.strip():
+                        chunks.append(page_text)
+                text = re.sub(r"\\n{3,}", "\\n\\n", "\\n".join(chunks)).strip()
+        except (ImportError, ValueError):
+            raise
+        except Exception as exc:
+            logger.exception("Unable to read uploaded PDF")
+            raise ValueError("The PDF is damaged or uses an unsupported structure") from exc
+
+        if len(text) >= 40:
+            return text
+
+        # Scanned CVs contain page images rather than a selectable text layer.
+        ocr_text = self._ocr_pdf(path)
+        if len(ocr_text.strip()) >= 40:
+            logger.info("Recovered %s characters from scanned PDF using OCR", len(ocr_text))
+            return ocr_text.strip()
+
+        if text:
+            logger.warning("PDF text layer is too short (%s chars); OCR produced no usable text", len(text))
+        else:
+            logger.warning("PDF has no selectable text; OCR is unavailable or produced no usable text")
+        return text
+
+    def _ocr_pdf(self, path: str) -> str:
+        """OCR up to 10 scanned pages. Requires PyMuPDF, Pillow and Tesseract."""
+        if not (fitz and pytesseract and Image):
+            logger.info("PDF OCR skipped: install PyMuPDF, pytesseract, Pillow and system Tesseract")
+            return ""
+        try:
+            pytesseract.get_tesseract_version()  # fail early when the binary is absent
+            pages = []
+            with fitz.open(path) as document:
+                for page in document[:10]:
+                    pix = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
+                    image = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+                    pages.append(pytesseract.image_to_string(image, config="--psm 6"))
+            return "\\n\\n".join(p for p in pages if p and p.strip()).strip()
+        except Exception as exc:
+            logger.warning("PDF OCR unavailable or failed: %s", exc)
             return ""
 
     def _read_docx(self, path: str) -> str:
